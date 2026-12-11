@@ -1,0 +1,493 @@
+/* =========================================
+   SLA SETTINGS
+========================================= */
+
+.sla-page {
+  min-height: 100vh;
+
+  background:
+    radial-gradient(
+      circle at 15% 10%,
+      rgba(139,92,246,0.18),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 90% 80%,
+      rgba(236,72,153,0.12),
+      transparent 30%
+    ),
+    #080611;
+
+  color: white;
+
+  font-family:
+    Arial,
+    Helvetica,
+    sans-serif;
+}
+
+
+/* =========================================
+   HEADER
+========================================= */
+
+.sla-header {
+  height: 76px;
+
+  padding: 0 6%;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  border-bottom:
+    1px solid rgba(255,255,255,0.08);
+
+  background:
+    rgba(8,6,17,0.85);
+
+  backdrop-filter: blur(18px);
+}
+
+
+.sla-logo {
+  font-size: 25px;
+
+  font-weight: 800;
+
+  cursor: pointer;
+}
+
+
+.sla-logo span {
+  color: #a855f7;
+}
+
+
+.sla-header button {
+  padding: 10px 16px;
+
+  border:
+    1px solid rgba(168,85,247,0.25);
+
+  border-radius: 10px;
+
+  background:
+    rgba(168,85,247,0.08);
+
+  color: #ddd8e5;
+
+  cursor: pointer;
+}
+
+
+/* =========================================
+   MAIN
+========================================= */
+
+.sla-main {
+  width: min(900px, 90%);
+
+  margin: auto;
+
+  padding: 60px 0 80px;
+}
+
+
+/* =========================================
+   TITLE
+========================================= */
+
+.sla-title {
+  margin-bottom: 30px;
+}
+
+
+.sla-title > span {
+  color: #c084fc;
+
+  font-size: 10px;
+
+  letter-spacing: 2px;
+
+  font-weight: bold;
+}
+
+
+.sla-title h1 {
+  font-size:
+    clamp(40px, 6vw, 58px);
+
+  margin: 10px 0;
+}
+
+
+.sla-title h1 strong {
+  background:
+    linear-gradient(
+      90deg,
+      #a855f7,
+      #ec4899
+    );
+
+  -webkit-background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+}
+
+
+.sla-title p {
+  color: #aaa4b8;
+
+  line-height: 1.6;
+
+  max-width: 650px;
+}
+
+
+/* =========================================
+   INFO
+========================================= */
+
+.sla-info {
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 17px;
+
+  padding: 20px;
+
+  margin-bottom: 25px;
+
+  border-radius: 17px;
+
+  background:
+    rgba(168,85,247,0.055);
+
+  border:
+    1px solid rgba(168,85,247,0.14);
+}
+
+
+.sla-info-icon {
+  width: 42px;
+
+  height: 42px;
+
+  min-width: 42px;
+
+  border-radius: 12px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background:
+    linear-gradient(
+      135deg,
+      #8b5cf6,
+      #ec4899
+    );
+
+  font-size: 18px;
+}
+
+
+.sla-info h3 {
+  margin: 0 0 6px;
+
+  font-size: 15px;
+}
+
+
+.sla-info p {
+  margin: 0;
+
+  color: #98919f;
+
+  font-size: 12px;
+
+  line-height: 1.6;
+}
+
+
+/* =========================================
+   SETTINGS CARD
+========================================= */
+
+.sla-settings-card {
+  padding: 28px;
+
+  border-radius: 21px;
+
+  background:
+    rgba(255,255,255,0.035);
+
+  border:
+    1px solid rgba(255,255,255,0.09);
+}
+
+
+.settings-heading {
+  padding-bottom: 20px;
+
+  border-bottom:
+    1px solid rgba(255,255,255,0.07);
+}
+
+
+.settings-heading small {
+  color: #777184;
+
+  font-size: 9px;
+
+  letter-spacing: 1.5px;
+}
+
+
+.settings-heading h2 {
+  margin: 7px 0 0;
+
+  font-size: 22px;
+}
+
+
+/* =========================================
+   SLA ROW
+========================================= */
+
+.sla-row {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding: 23px 5px;
+
+  border-bottom:
+    1px solid rgba(255,255,255,0.06);
+}
+
+
+.priority-info {
+  display: flex;
+
+  align-items: center;
+
+  gap: 15px;
+}
+
+
+.priority-dot {
+  width: 11px;
+
+  height: 11px;
+
+  min-width: 11px;
+
+  border-radius: 50%;
+}
+
+
+.priority-dot.urgent {
+  background: #ef4444;
+
+  box-shadow:
+    0 0 13px rgba(239,68,68,0.5);
+}
+
+
+.priority-dot.high {
+  background: #f97316;
+
+  box-shadow:
+    0 0 13px rgba(249,115,22,0.5);
+}
+
+
+.priority-dot.medium {
+  background: #eab308;
+
+  box-shadow:
+    0 0 13px rgba(234,179,8,0.5);
+}
+
+
+.priority-dot.low {
+  background: #22c55e;
+
+  box-shadow:
+    0 0 13px rgba(34,197,94,0.5);
+}
+
+
+.priority-info h3 {
+  margin: 0 0 5px;
+
+  font-size: 15px;
+}
+
+
+.priority-info p {
+  margin: 0;
+
+  color: #777184;
+
+  font-size: 11px;
+}
+
+
+/* =========================================
+   HOURS INPUT
+========================================= */
+
+.hours-input {
+  display: flex;
+
+  align-items: center;
+
+  gap: 9px;
+}
+
+
+.hours-input input {
+  width: 80px;
+
+  padding: 11px 10px;
+
+  border-radius: 9px;
+
+  border:
+    1px solid rgba(255,255,255,0.10);
+
+  background:
+    rgba(0,0,0,0.25);
+
+  color: white;
+
+  outline: none;
+
+  font-size: 14px;
+
+  text-align: center;
+}
+
+
+.hours-input input:focus {
+  border-color: #8b5cf6;
+
+  box-shadow:
+    0 0 0 3px
+    rgba(139,92,246,0.10);
+}
+
+
+.hours-input span {
+  color: #777184;
+
+  font-size: 12px;
+}
+
+
+/* =========================================
+   SAVE
+========================================= */
+
+.sla-save-area {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: flex-end;
+
+  gap: 15px;
+
+  padding-top: 25px;
+}
+
+
+.saved-message {
+  color: #4ade80;
+
+  font-size: 12px;
+}
+
+
+.sla-save-area button {
+  padding: 13px 20px;
+
+  border: none;
+
+  border-radius: 11px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #8b5cf6,
+      #ec4899
+    );
+
+  color: white;
+
+  font-weight: bold;
+
+  cursor: pointer;
+
+  transition: 0.25s;
+}
+
+
+.sla-save-area button:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 10px 30px
+    rgba(139,92,246,0.25);
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 650px) {
+
+  .sla-main {
+    width: 90%;
+
+    padding-top: 40px;
+  }
+
+  .sla-settings-card {
+    padding: 20px;
+  }
+
+  .sla-row {
+    align-items: flex-start;
+
+    flex-direction: column;
+  }
+
+  .hours-input {
+    margin-left: 26px;
+  }
+
+  .sla-save-area {
+    flex-direction: column;
+
+    align-items: stretch;
+  }
+
+  .sla-save-area button {
+    width: 100%;
+  }
+
+}

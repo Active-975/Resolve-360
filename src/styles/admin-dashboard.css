@@ -1,0 +1,888 @@
+/* =========================================
+   ADMIN DASHBOARD
+========================================= */
+
+.admin-dashboard {
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(168, 85, 247, 0.12),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at bottom right,
+      rgba(236, 72, 153, 0.08),
+      transparent 35%
+    ),
+    #0d0a12;
+
+  color: #ffffff;
+}
+
+
+/* =========================================
+   HEADER
+========================================= */
+
+.admin-header {
+  width: 100%;
+  min-height: 75px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 0 45px;
+
+  box-sizing: border-box;
+
+  background: rgba(13, 10, 18, 0.88);
+
+  border-bottom:
+    1px solid
+    rgba(255, 255, 255, 0.08);
+
+  backdrop-filter: blur(15px);
+
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+
+/* =========================================
+   LOGO
+========================================= */
+
+.admin-logo {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 1px;
+
+  color: #ffffff;
+}
+
+.admin-logo span {
+  color: #c084fc;
+}
+
+
+/* =========================================
+   HEADER RIGHT
+========================================= */
+
+.admin-header-right {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.admin-user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.admin-user strong {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.admin-user span {
+  font-size: 11px;
+  color: #a855f7;
+}
+
+
+/* =========================================
+   LOGOUT BUTTON
+========================================= */
+
+.admin-logout {
+  padding: 9px 18px;
+
+  border-radius: 10px;
+
+  border:
+    1px solid
+    rgba(239, 68, 68, 0.3);
+
+  background:
+    rgba(239, 68, 68, 0.08);
+
+  color: #fca5a5;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: all 0.25s ease;
+}
+
+.admin-logout:hover {
+  background:
+    rgba(239, 68, 68, 0.16);
+
+  border-color:
+    rgba(239, 68, 68, 0.5);
+
+  transform: translateY(-1px);
+}
+
+
+/* =========================================
+   MAIN
+========================================= */
+
+.admin-main {
+  width: 100%;
+  max-width: 1400px;
+
+  margin: 0 auto;
+
+  padding: 45px;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================
+   WELCOME SECTION
+========================================= */
+
+.admin-welcome {
+  margin-bottom: 35px;
+}
+
+.admin-welcome p {
+  margin: 0 0 8px;
+
+  color: #c084fc;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  letter-spacing: 2px;
+}
+
+.admin-welcome h1 {
+  margin: 0;
+
+  font-size: 34px;
+  font-weight: 700;
+
+  color: #ffffff;
+}
+
+.admin-welcome h2 {
+  margin: 7px 0 8px;
+
+  font-size: 20px;
+  font-weight: 600;
+
+  color: #d8b4fe;
+}
+
+.admin-welcome span {
+  color: #8f8998;
+
+  font-size: 13px;
+}
+
+
+/* =========================================
+   STATISTICS
+========================================= */
+
+.admin-escalation-alert{width:100%;display:flex;flex-direction:column;gap:5px;margin:0 0 22px;padding:15px 18px;border:1px solid rgba(245,158,11,.4);border-radius:12px;background:rgba(245,158,11,.12);color:#fde68a;text-align:left;cursor:pointer}.admin-escalation-alert span{font-size:13px;color:#f7dca2}
+
+.admin-stats {
+  display: grid;
+
+  grid-template-columns:
+    repeat(5, minmax(0, 1fr));
+
+  gap: 16px;
+
+  margin-bottom: 35px;
+}
+
+
+/* =========================================
+   STAT CARD
+========================================= */
+
+.admin-stat-card {
+  min-width: 0;
+
+  padding: 22px;
+
+  border-radius: 18px;
+
+  background:
+    rgba(255, 255, 255, 0.04);
+
+  border:
+    1px solid
+    rgba(255, 255, 255, 0.08);
+
+  backdrop-filter: blur(12px);
+
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.admin-stat-card:hover {
+  transform: translateY(-3px);
+
+  border-color:
+    rgba(168, 85, 247, 0.35);
+}
+
+
+/* =========================================
+   STAT ICON
+========================================= */
+
+.stat-icon {
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 12px;
+
+  background:
+    rgba(168, 85, 247, 0.12);
+
+  font-size: 19px;
+
+  margin-bottom: 14px;
+}
+
+
+/* =========================================
+   STAT TEXT
+========================================= */
+
+.admin-stat-card p {
+  margin: 0 0 7px;
+
+  color: #9993a6;
+
+  font-size: 12px;
+}
+
+.admin-stat-card h2 {
+  margin: 0;
+
+  color: #ffffff;
+
+  font-size: 27px;
+  font-weight: 700;
+}
+
+
+/* =========================================
+   SECTION
+========================================= */
+
+.admin-section {
+  margin-bottom: 35px;
+}
+
+
+/* =========================================
+   SECTION HEADING
+========================================= */
+
+.section-heading {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 20px;
+
+  margin-bottom: 18px;
+}
+
+.section-heading h2 {
+  margin: 0;
+
+  color: #ffffff;
+
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.section-heading p {
+  margin: 5px 0 0;
+
+  color: #85808d;
+
+  font-size: 12px;
+}
+
+
+/* =========================================
+   VIEW ALL BUTTON
+========================================= */
+
+.view-all-btn {
+  border: none;
+
+  background: transparent;
+
+  color: #c084fc;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: color 0.2s ease;
+}
+
+.view-all-btn:hover {
+  color: #e9d5ff;
+}
+
+
+/* =========================================
+   ADMIN GRAPH SECTION
+========================================= */
+
+.admin-graphs {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 20px;
+
+  margin-top: 20px;
+}
+
+
+/* =========================================
+   GRAPH CARD
+========================================= */
+
+.admin-graph-card {
+  min-width: 0;
+
+  padding: 24px;
+
+  box-sizing: border-box;
+
+  background:
+    rgba(255, 255, 255, 0.04);
+
+  border:
+    1px solid
+    rgba(255, 255, 255, 0.08);
+
+  border-radius: 20px;
+
+  backdrop-filter: blur(12px);
+
+  transition:
+    border-color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.admin-graph-card:hover {
+  border-color:
+    rgba(168, 85, 247, 0.35);
+
+  transform: translateY(-2px);
+}
+
+
+/* =========================================
+   FULL WIDTH TREND GRAPH
+========================================= */
+
+.admin-trend-card {
+  width: 100%;
+
+  margin-top: 20px;
+}
+
+
+/* =========================================
+   RECENT COMPLAINTS
+========================================= */
+
+.recent-list {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 10px;
+}
+
+.recent-item {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 20px;
+
+  padding: 17px 20px;
+
+  background:
+    rgba(255, 255, 255, 0.035);
+
+  border:
+    1px solid
+    rgba(255, 255, 255, 0.07);
+
+  border-radius: 14px;
+
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.recent-item:hover {
+  background:
+    rgba(168, 85, 247, 0.05);
+
+  border-color:
+    rgba(168, 85, 247, 0.25);
+}
+
+.recent-item strong {
+  display: block;
+
+  margin-bottom: 5px;
+
+  color: #ffffff;
+
+  font-size: 13px;
+}
+
+.recent-item p {
+  max-width: 650px;
+
+  margin: 0;
+
+  color: #85808d;
+
+  font-size: 11px;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+
+/* =========================================
+   COMPLAINT STATUS
+========================================= */
+
+.recent-item > span {
+  flex-shrink: 0;
+
+  padding: 6px 11px;
+
+  border-radius: 20px;
+
+  background:
+    rgba(168, 85, 247, 0.1);
+
+  border:
+    1px solid
+    rgba(168, 85, 247, 0.2);
+
+  color: #c084fc;
+
+  font-size: 10px;
+  font-weight: 600;
+}
+
+
+/* =========================================
+   EMPTY ADMIN STATE
+========================================= */
+
+.empty-admin {
+  min-height: 220px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  text-align: center;
+
+  padding: 30px;
+
+  box-sizing: border-box;
+
+  border-radius: 18px;
+
+  background:
+    rgba(255, 255, 255, 0.03);
+
+  border:
+    1px solid
+    rgba(255, 255, 255, 0.07);
+}
+
+.empty-admin > div {
+  width: 60px;
+  height: 60px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 16px;
+
+  background:
+    rgba(168, 85, 247, 0.08);
+
+  font-size: 28px;
+
+  margin-bottom: 12px;
+}
+
+.empty-admin h3 {
+  margin: 0 0 7px;
+
+  color: #ffffff;
+
+  font-size: 15px;
+}
+
+.empty-admin p {
+  margin: 0;
+
+  color: #77717f;
+
+  font-size: 12px;
+}
+
+
+/* =========================================
+   QUICK ACTIONS
+========================================= */
+
+.admin-action-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 16px;
+}
+
+.admin-action-card {
+  width: 100%;
+
+  display: grid;
+
+  grid-template-columns: auto 1fr auto;
+
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 20px;
+
+  box-sizing: border-box;
+
+  text-align: left;
+
+  background:
+    rgba(255, 255, 255, 0.035);
+
+  border:
+    1px solid
+    rgba(255, 255, 255, 0.08);
+
+  border-radius: 16px;
+
+  color: #ffffff;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+.admin-action-card:hover {
+  transform: translateY(-3px);
+
+  background:
+    rgba(168, 85, 247, 0.06);
+
+  border-color:
+    rgba(168, 85, 247, 0.35);
+}
+
+
+/* =========================================
+   ACTION ICON
+========================================= */
+
+.action-icon {
+  width: 45px;
+  height: 45px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 13px;
+
+  background:
+    rgba(168, 85, 247, 0.1);
+
+  font-size: 19px;
+}
+
+
+/* =========================================
+   ACTION TEXT
+========================================= */
+
+.admin-action-card h3 {
+  margin: 0 0 5px;
+
+  color: #ffffff;
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-action-card p {
+  margin: 0;
+
+  color: #85808d;
+
+  font-size: 11px;
+
+  line-height: 1.4;
+}
+
+.admin-action-card > span {
+  color: #c084fc;
+
+  font-size: 20px;
+
+  transition:
+    transform 0.2s ease;
+}
+
+.admin-action-card:hover > span {
+  transform: translateX(4px);
+}
+
+
+/* =========================================
+   RESPONSIVE - 1100px
+========================================= */
+
+@media (max-width: 1100px) {
+
+  .admin-stats {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-action-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+
+/* =========================================
+   RESPONSIVE - 900px
+========================================= */
+
+@media (max-width: 900px) {
+
+  .admin-main {
+    padding: 35px 25px;
+  }
+
+  .admin-graphs {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-graph-card {
+    width: 100%;
+  }
+
+}
+
+
+/* =========================================
+   RESPONSIVE - 700px
+========================================= */
+
+@media (max-width: 700px) {
+
+  .admin-header {
+    padding: 0 20px;
+  }
+
+  .admin-user {
+    display: none;
+  }
+
+  .admin-header-right {
+    gap: 10px;
+  }
+
+  .admin-main {
+    padding: 30px 18px;
+  }
+
+  .admin-welcome h1 {
+    font-size: 28px;
+  }
+
+  .admin-welcome h2 {
+    font-size: 18px;
+  }
+
+  .admin-stats {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+  }
+
+  .admin-action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+  }
+
+  .recent-item {
+    align-items: flex-start;
+  }
+
+  .recent-item p {
+    max-width: 300px;
+  }
+
+}
+
+
+/* =========================================
+   RESPONSIVE - 600px
+========================================= */
+
+@media (max-width: 600px) {
+
+  .admin-header {
+    min-height: 65px;
+  }
+
+  .admin-logo {
+    font-size: 20px;
+  }
+
+  .admin-main {
+    padding: 25px 15px;
+  }
+
+  .admin-welcome {
+    margin-bottom: 25px;
+  }
+
+  .admin-welcome h1 {
+    font-size: 25px;
+  }
+
+  .admin-welcome span {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .admin-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-stat-card {
+    padding: 16px;
+  }
+
+  .stat-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+  }
+
+  .admin-stat-card h2 {
+    font-size: 23px;
+  }
+
+  .admin-graph-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .admin-trend-card {
+    margin-top: 15px;
+  }
+
+  .recent-item {
+    padding: 14px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .recent-item p {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+}
+
+
+/* =========================================
+   VERY SMALL SCREEN
+========================================= */
+
+@media (max-width: 400px) {
+
+  .admin-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-welcome h1 {
+    font-size: 23px;
+  }
+
+  .admin-logo {
+    font-size: 18px;
+  }
+
+}

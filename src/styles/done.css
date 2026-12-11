@@ -1,0 +1,232 @@
+.done-page {
+  min-height: 100vh;
+  width: 100%;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 30px;
+  box-sizing: border-box;
+
+  background:
+    radial-gradient(
+      circle at top left,
+      #2d0d48,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at bottom right,
+      #160522,
+      transparent 50%
+    ),
+    #090511;
+
+  color: white;
+
+  font-family: "Poppins", Arial, sans-serif;
+}
+
+/* CARD */
+
+.done-card {
+  width: 100%;
+  max-width: 680px;
+
+  padding: 55px 45px;
+
+  box-sizing: border-box;
+
+  text-align: center;
+
+  background: rgba(25, 15, 40, 0.92);
+
+  border: 1px solid rgba(255, 255, 255, 0.14);
+
+  border-radius: 28px;
+
+  box-shadow:
+    0 25px 70px rgba(0, 0, 0, 0.55),
+    0 0 50px rgba(168, 85, 247, 0.08);
+}
+
+/* CHECK */
+
+.done-icon {
+  width: 65px;
+  height: 65px;
+
+  margin: 0 auto 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    135deg,
+    #a855f7,
+    #ec4899
+  );
+
+  font-size: 34px;
+  font-weight: 700;
+
+  box-shadow:
+    0 0 30px rgba(236, 72, 153, 0.25);
+}
+
+/* LOGO */
+
+.done-logo {
+  font-size: 20px;
+
+  font-weight: 700;
+
+  letter-spacing: 2px;
+
+  margin-bottom: 25px;
+}
+
+.done-logo span {
+  color: #ec4899;
+}
+
+/* HEADING */
+
+.done-card h1 {
+  font-size: 38px;
+
+  margin: 0 0 12px;
+
+  font-weight: 700;
+}
+
+/* MESSAGE */
+
+.done-message {
+  margin: 0;
+
+  color: #bcb0c7;
+
+  font-size: 17px;
+}
+
+/* HOSTEL */
+
+.done-hostel {
+  margin-top: 12px;
+
+  color: #c9bdd4;
+
+  font-size: 16px;
+}
+
+.done-hostel strong {
+  color: white;
+}
+
+/* BUTTON CONTAINER */
+
+.done-buttons {
+  display: flex;
+
+  justify-content: center;
+
+  gap: 14px;
+
+  margin-top: 30px;
+}
+
+/* PRIMARY BUTTON */
+
+.done-primary {
+  border: none;
+
+  border-radius: 12px;
+
+  padding: 14px 25px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #a855f7,
+      #ec4899
+    );
+
+  color: white;
+
+  font-family: inherit;
+
+  font-size: 15px;
+
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+}
+
+.done-primary:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 10px 25px rgba(236, 72, 153, 0.25);
+}
+
+/* SECONDARY BUTTON */
+
+.done-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+
+  border-radius: 12px;
+
+  padding: 14px 25px;
+
+  background: rgba(255, 255, 255, 0.04);
+
+  color: white;
+
+  font-family: inherit;
+
+  font-size: 15px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+}
+
+.done-secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+
+  border-color: rgba(236, 72, 153, 0.5);
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+  .done-page {
+    padding: 20px;
+  }
+
+  .done-card {
+    padding: 40px 22px;
+  }
+
+  .done-card h1 {
+    font-size: 29px;
+  }
+
+  .done-buttons {
+    flex-direction: column;
+  }
+
+  .done-primary,
+  .done-secondary {
+    width: 100%;
+  }
+}
