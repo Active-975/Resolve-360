@@ -12,11 +12,10 @@ export default function LearningDashboard() {
   const [error, setError] = useState("");
 
   const loadSummary = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
-      const data = await fetchDashboardSummary();
+      const data = await Promise.resolve().then(fetchDashboardSummary);
       setSummary(data);
+      setError("");
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -24,7 +23,28 @@ export default function LearningDashboard() {
     }
   }, []);
 
-  useEffect(() => { loadSummary(); }, [loadSummary]);
+  useEffect(() => {
+    let active = true;
+    fetchDashboardSummary()
+      .then((data) => {
+        if (!active) return;
+        setSummary(data);
+        setError("");
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || "Something went wrong.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  function refreshSummary() {
+    setLoading(true);
+    setError("");
+    loadSummary();
+  }
 
   return (
     <section>
@@ -42,12 +62,12 @@ export default function LearningDashboard() {
       <div className="fee-panel">
         <div className="fee-panel-head">
           <h2>Async summary</h2>
-          <button className="fee-button" onClick={loadSummary} disabled={loading}>
+          <button className="fee-button" onClick={refreshSummary} disabled={loading}>
             {loading ? "Loading…" : "Refresh"}
           </button>
         </div>
         {loading && <p role="status">Loading dashboard data…</p>}
-        {!loading && error && <div className="fee-error" role="alert"><p>{error}</p><button className="fee-button" onClick={loadSummary}>Try again</button></div>}
+        {!loading && error && <div className="fee-error" role="alert"><p>{error}</p><button className="fee-button" onClick={refreshSummary}>Try again</button></div>}
         {!loading && !error && summary && <>
           <div className="fee-stats">
             <div><span>Total</span><strong>{summary.total}</strong></div>

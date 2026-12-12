@@ -46,8 +46,6 @@ function RaiseIssue() {
       JSON.parse(localStorage.getItem("complaints")) || [];
 
     const newComplaint = {
-      id: Date.now(),
-
       title: title.trim(),
 
       category,

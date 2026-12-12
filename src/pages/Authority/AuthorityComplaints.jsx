@@ -1,21 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useComplaints } from "../../context/ComplaintContext";
+import { apiRequest } from "../../services/api";
 import ResolveLogo from "../../components/ResolveLogo";
 import Pagination from "../../components/Pagination";
 import "../../styles/pagination.css";
 import "../../styles/authority-complaints.css";
-
-function readAuthorityAccounts() {
-  try {
-    const accounts = JSON.parse(localStorage.getItem("resolve360_users")) || [];
-    const list = Array.isArray(accounts) ? accounts : [];
-    const legacy = JSON.parse(localStorage.getItem("registeredUser") || "null");
-    if (legacy && !list.some((item) => item.email === legacy.email)) list.push(legacy);
-    return list.filter((item) => item.role === "Authority" && item.authorityId);
-  } catch { return []; }
-}
 
 export default function AuthorityComplaints() {
   const navigate = useNavigate();
@@ -25,10 +16,17 @@ export default function AuthorityComplaints() {
   const [page, setPage] = useState(1);
   const [authorityIdByComplaint, setAuthorityIdByComplaint] = useState({});
   const [assignmentMessages, setAssignmentMessages] = useState({});
-  const [authorityAccounts] = useState(readAuthorityAccounts);
+  const [authorityAccounts, setAuthorityAccounts] = useState([]);
   const pageSize = 10;
   const { user, logout: clearAuth } = useAuth();
   const { complaints, updateComplaint } = useComplaints();
+
+  useEffect(() => {
+    if (user?.role !== "Admin") return;
+    apiRequest("/authorities")
+      .then(({ authorities }) => setAuthorityAccounts(authorities || []))
+      .catch((error) => console.error("Could not load Authority accounts:", error));
+  }, [user?.role]);
 
   function logout() {
     clearAuth();
@@ -69,7 +67,7 @@ export default function AuthorityComplaints() {
   const currentPage = Math.min(page, pageCount);
   const visibleComplaints = filteredComplaints.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  function assignToAuthority(complaint) {
+  async function assignToAuthority(complaint) {
     const id = String(authorityIdByComplaint[complaint.id] || "").trim();
     const authority = authorityAccounts.find((item) => String(item.authorityId || "").trim().toLowerCase() === id.toLowerCase());
     if (!authority) {
@@ -78,12 +76,17 @@ export default function AuthorityComplaints() {
     }
     const assignedAt = new Date();
     const hours = Number(complaint.slaHours) || 24;
-    const saved = updateComplaint(complaint.id, {
-      assignedRole: "Authority", assignedAuthorityId: authority.authorityId, assignedAuthorityName: authority.name || authority.username || authority.email,
-      assignedAuthorityEmail: authority.email || "", assignedAt: assignedAt.toISOString(),
-      dueAt: new Date(assignedAt.getTime() + hours * 3600000).toISOString(), adminAttention: false
-    });
-    setAssignmentMessages((current) => ({ ...current, [complaint.id]: saved ? `Assigned to ${authority.name || authority.email} (ID: ${authority.authorityId}).` : "Could not save assignment." }));
+    setAssignmentMessages((current) => ({ ...current, [complaint.id]: "Saving assignment..." }));
+    try {
+      await updateComplaint(complaint.id, {
+        assignedRole: "Authority", assignedAuthorityId: authority.authorityId, assignedAuthorityName: authority.name || authority.username || authority.email,
+        assignedAuthorityEmail: authority.email || "", assignedAt: assignedAt.toISOString(),
+        dueAt: new Date(assignedAt.getTime() + hours * 3600000).toISOString(), adminAttention: false
+      });
+      setAssignmentMessages((current) => ({ ...current, [complaint.id]: `Assigned to ${authority.name || authority.email} (ID: ${authority.authorityId}).` }));
+    } catch (error) {
+      setAssignmentMessages((current) => ({ ...current, [complaint.id]: error.message || "Could not save assignment." }));
+    }
   }
 
   return (

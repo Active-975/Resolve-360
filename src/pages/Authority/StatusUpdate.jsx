@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useComplaints } from "../../context/ComplaintContext";
@@ -12,53 +12,28 @@ export default function StatusUpdate() {
   const { complaints, updateComplaint } = useComplaints();
   const assignedComplaints = complaints.filter((item) => user?.authorityId != null && String(item.assignedAuthorityId || "") === String(user.authorityId));
 
-  const [selectedId, setSelectedId] = useState(id || "");
-  const [status, setStatus] = useState("Pending");
-  const [note, setNote] = useState("");
+  const [chosenId, setChosenId] = useState("");
+  const [statusOverride, setStatus] = useState(null);
+  const [noteOverride, setNote] = useState(null);
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    if (id) {
-      const selected = assignedComplaints.find(
-        (item) =>
-          String(item.id) === String(id)
-      );
-
-      if (selected) {
-        setStatus(
-          selected.status === "Awaiting Confirmation" ? "Resolved" : selected.status || "Pending"
-        );
-
-        setNote(
-          selected.adminNote || ""
-        );
-      }
-    }
-  }, [id, complaints, user?.authorityId]);
+  const selectedId = id || chosenId;
+  const selectedComplaint = assignedComplaints.find((item) => String(item.id) === String(selectedId));
+  const complaintStatus = selectedComplaint?.status === "Awaiting Confirmation"
+    ? "Resolved"
+    : selectedComplaint?.status || "Pending";
+  const status = statusOverride ?? complaintStatus;
+  const note = noteOverride ?? selectedComplaint?.adminNote ?? "";
 
   function handleComplaintChange(e) {
     const value = e.target.value;
 
-    setSelectedId(value);
+    setChosenId(value);
+    setStatus(null);
+    setNote(null);
     setMessage("");
-
-    const selected = assignedComplaints.find(
-      (item) =>
-        String(item.id) === String(value)
-    );
-
-    if (selected) {
-      setStatus(
-        selected.status === "Awaiting Confirmation" ? "Resolved" : selected.status || "Pending"
-      );
-
-      setNote(
-        selected.adminNote || ""
-      );
-    }
   }
 
-  function updateStatus(e) {
+  async function updateStatus(e) {
     e.preventDefault();
 
     if (!selectedId) {
@@ -76,19 +51,20 @@ export default function StatusUpdate() {
 
     const isResolved = status === "Resolved";
     const resolutionTime = isResolved ? new Date().toISOString() : "";
-    const saved = updateComplaint(selectedId, {
-      status: isResolved ? "Awaiting Confirmation" : status,
-      adminNote: note,
-      resolvedAt: resolutionTime,
-      resolvedBy: isResolved ? user?.name || user?.email || "Authority" : "",
-      resolvedByEmail: isResolved ? user?.email || "" : "",
-      needsConfirmation: isResolved
-    });
-
-    setMessage(saved
-      ? status === "Resolved" ? "Marked resolved. The student can now confirm or reopen it." : "Complaint status updated successfully!"
-      : "Could not save the update. Please try again."
-    );
+    setMessage("Saving update...");
+    try {
+      await updateComplaint(selectedId, {
+        status: isResolved ? "Awaiting Confirmation" : status,
+        adminNote: note,
+        resolvedAt: resolutionTime,
+        resolvedBy: isResolved ? user?.name || user?.email || "Authority" : "",
+        resolvedByEmail: isResolved ? user?.email || "" : "",
+        needsConfirmation: isResolved
+      });
+      setMessage(status === "Resolved" ? "Marked resolved. The student can now confirm or reopen it." : "Complaint status updated successfully!");
+    } catch (error) {
+      setMessage(error.message || "Could not save the update. Please try again.");
+    }
   }
 
   function logout() {

@@ -3,39 +3,33 @@ import { useNavigate } from "react-router-dom";
 import { getHomeForRole, useAuth } from "../context/AuthContext";
 import ResolveLogo from "../components/ResolveLogo";
 import "../styles/role.css";
+import { apiRequest } from "../services/api";
 
 function getAvailableRoles(user) {
   if (user?.role === "Authority") return ["Authority"];
   if (user?.role === "Admin") return ["Admin"];
   if (user?.role === "Student") return ["Student"];
-  return ["Student", "Admin"];
+  return ["Student"];
 }
 
 export default function Role() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
   const availableRoles = getAvailableRoles(user);
-  const [role, setRole] = useState(user?.role || "");
+  const [role, setRole] = useState(user?.role || "Student");
   const [hostel, setHostel] = useState(user?.hostel || "");
   const [error, setError] = useState("");
 
-  function handleContinue() {
+  async function handleContinue() {
     if (!availableRoles.includes(role)) return setError("This account cannot use the selected role.");
     if (role === "Student" && !hostel) return setError("Please select your hostel.");
-    const updatedUser = { ...user, role, hostel: role === "Student" ? hostel : "" };
-    updateUser(updatedUser);
     try {
-      const users = JSON.parse(localStorage.getItem("resolve360_users") || "[]");
-      const userList = Array.isArray(users) ? users : [];
-      const existing = userList.some((item) => item.email === updatedUser.email);
-      const updatedUsers = existing
-        ? userList.map((item) => item.email === updatedUser.email ? updatedUser : item)
-        : [...userList, updatedUser];
-      localStorage.setItem("resolve360_users", JSON.stringify(updatedUsers));
-    } catch {
-      // Authentication context remains available for this session.
+      const { user: savedUser } = await apiRequest(`/users/${encodeURIComponent(user.id)}`, { method: "PATCH", body: JSON.stringify({ role, hostel: role === "Student" ? hostel : "" }) });
+      updateUser(savedUser);
+      navigate(getHomeForRole(role));
+    } catch (requestError) {
+      setError(requestError.message);
     }
-    navigate(getHomeForRole(role));
   }
 
   return (

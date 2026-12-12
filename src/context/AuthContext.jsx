@@ -1,5 +1,8 @@
 import { createContext, useContext, useState } from "react";
 
+// This module exports both a provider and its matching hook by design.
+/* eslint react-refresh/only-export-components: off */
+
 const AuthContext = createContext(null);
 
 function readUser() {
@@ -13,13 +16,17 @@ function readUser() {
 
 function normalizeRole(role) {
   const value = String(role || "").split(/[·]/)[0].trim();
-  return ["Worker", "Supervisor"].includes(value) ? "Authority" : value;
+  const canonical = value.replace(/[_-]+/g, " ").toLowerCase();
+  if (["worker", "supervisor", "authority"].includes(canonical)) return "Authority";
+  if (canonical === "admin") return "Admin";
+  if (canonical === "student") return "Student";
+  return canonical ? canonical.replace(/\b\w/g, (letter) => letter.toUpperCase()) : "";
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readUser);
 
-  function updateUser(nextUser) {
+  function updateUser(nextUser, token) {
     const normalizedUser = nextUser
       ? { ...nextUser, role: normalizeRole(nextUser.role) }
       : null;
@@ -27,10 +34,12 @@ export function AuthProvider({ children }) {
 
     if (normalizedUser) {
       localStorage.setItem("resolve360_user", JSON.stringify(normalizedUser));
+      if (token) localStorage.setItem("resolve360_token", token);
       if (normalizedUser.role) localStorage.setItem("role", normalizedUser.role);
       localStorage.setItem("isLoggedIn", "true");
     } else {
       localStorage.removeItem("resolve360_user");
+      localStorage.removeItem("resolve360_token");
       localStorage.removeItem("role");
       localStorage.removeItem("isLoggedIn");
     }

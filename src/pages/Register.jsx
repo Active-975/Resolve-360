@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import ResolveLogo from "../components/ResolveLogo";
 
 import "../styles/register.css";
+import { apiRequest } from "../services/api";
 
 function Register() {
 
@@ -18,7 +19,7 @@ function Register() {
 
   const [error, setError] = useState("");
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
 
     e.preventDefault();
 
@@ -29,42 +30,12 @@ function Register() {
       return;
     }
 
-    const user = {
-      id: crypto.randomUUID(),
-      name,
-      email: email.trim().toLowerCase(),
-      username,
-      password,
-      gender,
-      role: ""
-    };
-
-    let users = [];
     try {
-      users = JSON.parse(localStorage.getItem("resolve360_users")) || [];
-      if (!Array.isArray(users)) users = [];
-    } catch {
-      users = [];
+      await apiRequest("/auth/register", { method: "POST", body: JSON.stringify({ name, email, username, password, gender }) });
+      navigate("/login");
+    } catch (requestError) {
+      setError(requestError.message);
     }
-    if (users.some((item) => item.email === user.email)) {
-      setError("An account already exists for this email.");
-      return;
-    }
-    users.push(user);
-    localStorage.setItem("resolve360_users", JSON.stringify(users));
-
-    localStorage.setItem(
-      "registeredUser",
-      JSON.stringify(user)
-    );
-
-    // Also keep the current user information
-    localStorage.setItem(
-      "resolve360_user",
-      JSON.stringify(user)
-    );
-
-    navigate("/login");
   };
 
   return (

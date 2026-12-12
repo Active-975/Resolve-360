@@ -1,4 +1,5 @@
           import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useComplaints } from "./context/ComplaintContext";
 import Intro from "./pages/Intro";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -31,8 +32,16 @@ function NotFound() {
   return <main className="feature-page feature-not-found"><h1>Page not found</h1><p>This Resolve360 page does not exist.</p><a href="/">Return home</a></main>;
 }
 
+function BackendStatusBanner() {
+  const { loadError } = useComplaints();
+  if (!loadError) return null;
+  return <div className="backend-status-banner" role="alert">
+    Complaint data could not be loaded from the backend: {loadError}
+  </div>;
+}
+
 export default function App() {
-  return <BrowserRouter><Routes>
+  return <BrowserRouter><BackendStatusBanner /><Routes>
     <Route element={<LearningLayout />}>
       <Route path="/learning" element={<LearningDashboard />} />
       <Route path="/learning/forms" element={<FormExample />} />

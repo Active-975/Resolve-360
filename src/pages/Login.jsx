@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ResolveLogo from "../components/ResolveLogo";
 import "../styles/login.css";
+import { apiRequest } from "../services/api";
 
 function Login() {
   const navigate = useNavigate();
@@ -12,38 +13,16 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-
-    let users = [];
-    let legacyUser = null;
     try {
-      users = JSON.parse(localStorage.getItem("resolve360_users")) || [];
-      if (!Array.isArray(users)) users = [];
-      legacyUser = JSON.parse(localStorage.getItem("registeredUser") || "null");
-    } catch {
-      users = [];
-      legacyUser = null;
+      const { user, token } = await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+      updateUser(user, token);
+      navigate("/role");
+    } catch (requestError) {
+      setError(requestError.message);
     }
-    if (legacyUser && !users.some((item) => item.email === legacyUser.email)) users.push(legacyUser);
-    const registeredUser = users.find((item) => String(item.email || "").toLowerCase() === email.trim().toLowerCase());
-
-    if (!registeredUser) {
-      setError("No account found. Please register first.");
-      return;
-    }
-
-    if (
-      email.trim().toLowerCase() !== registeredUser.email.toLowerCase() ||
-      password !== registeredUser.password
-    ) {
-      setError("Invalid email or password.");
-      return;
-    }
-
-    updateUser(registeredUser);
-    navigate("/role");
   };
 
   return (

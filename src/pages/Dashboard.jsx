@@ -149,7 +149,6 @@ function Dashboard() {
       case "water":
         return "🚿";
 
-        return "📶";
 
       case "cleanliness":
         return "🧹";

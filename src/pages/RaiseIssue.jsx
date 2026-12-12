@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ResolveLogo from "../components/ResolveLogo";
 import { useComplaints } from "../context/ComplaintContext";
+import { apiRequest } from "../services/api";
 import "../styles/raise-issue.css";
 
 export default function RaiseIssue() {
@@ -21,7 +22,7 @@ export default function RaiseIssue() {
   const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState("");
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -36,11 +37,12 @@ export default function RaiseIssue() {
     }
 
     const createdAt = new Date();
-    let slaSettings = {};
+    let slaSettings;
     try {
-      slaSettings = JSON.parse(localStorage.getItem("slaSettings")) || {};
+      const result = await apiRequest("/sla-settings");
+      slaSettings = result.settings || {};
     } catch {
-      slaSettings = {};
+      try { slaSettings = JSON.parse(localStorage.getItem("slaSettings")) || {}; } catch { slaSettings = {}; }
     }
     const slaHours = Number(slaSettings[category] || slaSettings[priority]) || 24;
     const complaint = {
@@ -69,10 +71,10 @@ export default function RaiseIssue() {
       hostel: anonymous ? "" : currentUser.hostel || "",
     };
 
-    const saved = addComplaint(complaint);
-
-    if (!saved) {
-      setError("Could not save your complaint. Please try again.");
+    try {
+      await addComplaint(complaint);
+    } catch (saveError) {
+      setError(saveError.message || "Could not save your complaint. Please try again.");
       return;
     }
 

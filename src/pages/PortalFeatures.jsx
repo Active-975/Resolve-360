@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useComplaints } from "../context/ComplaintContext";
+import { apiRequest } from "../services/api";
 import ResolveLogo from "../components/ResolveLogo";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import "../styles/portal-features.css";
@@ -35,27 +36,38 @@ export function StudentConfirmation() {
   const { user } = useAuth();
   const { complaints, updateComplaint } = useComplaints();
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const mine = complaints.filter((item) => complaintOwnerEmail(item) === String(user?.email || "").toLowerCase()
     && ["Awaiting Confirmation", "Resolved", "Closed", "Reopened"].includes(item.status));
 
-  function confirm(item) {
-    updateComplaint(item.id, { status: "Closed", confirmedAt: new Date().toISOString(), needsConfirmation: false });
-    setMessage(`Complaint ${item.id} confirmed and closed.`);
+  async function confirm(item) {
+    setError("");
+    setMessage("Saving confirmation...");
+    try {
+      await updateComplaint(item.id, { status: "Closed" });
+      setMessage(`Complaint ${item.id} confirmed and closed.`);
+    } catch (error) {
+      setMessage("");
+      setError(error.message || "Could not save your confirmation. Please try again.");
+    }
   }
 
-  function reopen(item) {
-    const dueAt = new Date(Date.now() + 24 * 3600000).toISOString();
-    updateComplaint(item.id, {
-      status: "Reopened", assignedRole: item.assignedAuthorityId ? "Authority" : "Admin", escalationLevel: Math.max(1, item.escalationLevel || 0),
-      reopenedAt: new Date().toISOString(), dueAt, needsConfirmation: false,
-      adminNote: "Student requested that the issue be reopened."
-    });
-    setMessage(`Complaint ${item.id} reopened and routed for authority assignment.`);
+  async function reopen(item) {
+    setError("");
+    setMessage("Saving request...");
+    try {
+      await updateComplaint(item.id, { status: "Reopened" });
+      setMessage(`Complaint ${item.id} reopened and routed for authority assignment.`);
+    } catch (error) {
+      setMessage("");
+      setError(error.message || "Could not reopen the complaint. Please try again.");
+    }
   }
 
   return <FeatureShell title="Confirm or reopen a resolution">
     <p className="feature-intro">When the authority team marks work resolved, confirm that it is fixed or reopen it for review.</p>
     {message && <p className="feature-success" role="status">{message}</p>}
+    {error && <p className="feature-error" role="alert">{error}</p>}
     {!mine.length ? <div className="feature-empty">No complaints are waiting for your confirmation.</div> : mine.map((item) => <article className="feature-card" key={item.id}>
       <div><small>#{item.id} · {item.category || "General"}</small><h2>{item.title || item.category || "Complaint"}</h2><p>{item.status} · {item.location || "Location not listed"}</p></div>
       <div className="feature-actions">
@@ -100,9 +112,10 @@ export function AuthorityPerformance() {
 export function RecurringAlerts() {
   const { user } = useAuth();
   const { complaints } = useComplaints();
-  const authorityComplaints = useMemo(() => complaints.filter((item) => user?.authorityId != null && String(item.assignedAuthorityId || "") === String(user.authorityId)), [complaints, user?.authorityId]);
+  const [now] = useState(() => Date.now());
+  const authorityComplaints = useMemo(() => complaints.filter((item) => user?.authorityId != null && String(item.assignedAuthorityId || "") === String(user.authorityId)), [complaints, user]);
   const alerts = useMemo(() => {
-    const since = Date.now() - 60 * 24 * 3600000;
+    const since = now - 60 * 24 * 3600000;
     const groups = new Map();
     authorityComplaints.forEach((item) => {
       if (item.createdAt && new Date(item.createdAt).getTime() < since) return;
@@ -112,7 +125,7 @@ export function RecurringAlerts() {
       groups.set(key, group);
     });
     return [...groups.values()].filter((group) => group.items.length >= 3).sort((a, b) => b.items.length - a.items.length);
-  }, [authorityComplaints]);
+  }, [authorityComplaints, now]);
   return <FeatureShell title="Recurring issue alerts">
     <p className="feature-intro">Patterns among your assigned complaints with at least three reports at the same location and category in the last 60 days are flagged for a permanent fix.</p>
     {!alerts.length ? <div className="feature-empty">No recurring issue pattern has reached the alert threshold.</div> : alerts.map((group) => <article className="feature-card" key={`${group.category}-${group.location}`}>
@@ -126,7 +139,7 @@ export function AdminUsers() {
   const [form, setForm] = useState({ authorityId: "", name: "", email: "", password: "" });
   const [message, setMessage] = useState("");
 
-  function createAuthority(event) {
+  async function createAuthority(event) {
     event.preventDefault();
     setMessage("");
 
@@ -136,37 +149,15 @@ export function AdminUsers() {
     const password = form.password;
     if (!authorityId || !name || !email || !password) return setMessage("Complete all four fields.");
 
-    let users = [];
     try {
-      const stored = JSON.parse(localStorage.getItem("resolve360_users")) || [];
-      users = Array.isArray(stored) ? stored : [];
-      const legacy = JSON.parse(localStorage.getItem("registeredUser") || "null");
-      if (legacy && !users.some((item) => String(item.email || "").toLowerCase() === String(legacy.email || "").toLowerCase())) users.push(legacy);
-    } catch { users = []; }
-
-    if (users.some((item) => String(item.email || "").toLowerCase() === email)) {
-      return setMessage("An account already uses this email address.");
-    }
-    if (users.some((item) => String(item.authorityId || "").trim().toLowerCase() === authorityId.toLowerCase())) {
-      return setMessage("This Authority ID is already in use. Enter a unique ID.");
-    }
-
-    const account = {
-      id: crypto.randomUUID(),
-      authorityId,
-      name,
-      email,
-      username: email.split("@")[0],
-      password,
-      role: "Authority"
-    };
-
-    try {
-      localStorage.setItem("resolve360_users", JSON.stringify([...users, account]));
+      await apiRequest("/authorities", {
+        method: "POST",
+        body: JSON.stringify({ authorityId, name, email, password }),
+      });
       setMessage(`Authority account created. Assignment ID: ${authorityId}. The Authority can sign in with ${email}.`);
       setForm({ authorityId: "", name: "", email: "", password: "" });
-    } catch {
-      setMessage("Could not save the Authority account in this browser.");
+    } catch (error) {
+      setMessage(error.message);
     }
   }
 
@@ -192,24 +183,39 @@ function readSlaSettings() {
 }
 
 export function CategorySLASettings() {
-  const { complaints } = useComplaints();
+  const { complaints, updateComplaint } = useComplaints();
   const [settings, setSettings] = useState(readSlaSettings);
   const [saved, setSaved] = useState(false);
-  function save() {
-    localStorage.setItem("slaSettings", JSON.stringify(settings));
+  const [error, setError] = useState("");
+  useEffect(() => {
+    apiRequest("/sla-settings").then(({ settings: fromServer }) => {
+      setSettings((current) => ({ ...current, ...fromServer }));
+    }).catch((requestError) => setError(requestError.message));
+  }, []);
+  async function save() {
+    setError("");
+    try {
+      const { settings: savedSettings } = await apiRequest("/sla-settings", { method: "PUT", body: JSON.stringify({ settings }) });
+      localStorage.setItem("slaSettings", JSON.stringify(savedSettings));
+    } catch (requestError) {
+      setError(requestError.message);
+      return;
+    }
     const now = Date.now();
-    const updated = complaints.map((item) => {
-      if (!["Pending", "In Progress", "Reopened"].includes(item.status)) return item;
+    try {
+      await Promise.all(complaints.filter((item) => ["Pending", "In Progress", "Reopened"].includes(item.status)).map((item) => {
       const hours = Number(settings[item.category]) || Number(item.slaHours) || 24;
-      return { ...item, slaHours: hours, dueAt: new Date((item.createdAt ? new Date(item.createdAt).getTime() : now) + hours * 3600000).toISOString() };
-    });
-    localStorage.setItem("complaints", JSON.stringify(updated));
-    window.dispatchEvent(new Event("complaintsUpdated"));
-    setSaved(true);
+        return updateComplaint(item.id, { slaHours: hours, dueAt: new Date((item.createdAt ? new Date(item.createdAt).getTime() : now) + hours * 3600000).toISOString() });
+      }));
+      setSaved(true);
+    } catch (requestError) {
+      setError(requestError.message || "SLA settings were saved, but some complaint deadlines could not be updated.");
+    }
   }
   return <FeatureShell title="Category and SLA settings">
     <p className="feature-intro">Set the response deadline for each complaint category. Active complaints use the updated category window.</p>
     <div className="feature-sla-list">{SLA_CATEGORIES.map((category) => <label key={category}><span>{category}</span><div><input type="number" min="1" max="720" value={settings[category] || 24} onChange={(e) => { setSettings({ ...settings, [category]: e.target.value }); setSaved(false); }} /><span>hours</span></div></label>)}</div>
+    {error && <p className="feature-error" role="alert">{error}</p>}
     <button onClick={save}>Save category SLAs</button>{saved && <p className="feature-success" role="status">SLA settings saved.</p>}
   </FeatureShell>;
 }

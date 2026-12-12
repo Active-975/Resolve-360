@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useComplaints } from "../../context/ComplaintContext";
@@ -11,22 +11,17 @@ export default function ComplaintDetails() {
   const { user, logout: clearAuth } = useAuth();
   const { complaints } = useComplaints();
 
-  const [complaint, setComplaint] = useState(null);
-
-  useEffect(() => {
-    let found;
-
-    if (id) {
-      found = complaints.find(
-        (item) => String(item.id) === String(id)
-      );
-      if (found && user?.role === "Authority" && String(found.assignedAuthorityId || "") !== String(user.authorityId || "")) found = null;
-    } else {
-      found = complaints[0];
+  const role = user?.role;
+  const authorityId = user?.authorityId;
+  const complaint = useMemo(() => {
+    const found = id
+      ? complaints.find((item) => String(item.id) === String(id))
+      : complaints[0];
+    if (found && role === "Authority" && String(found.assignedAuthorityId || "") !== String(authorityId || "")) {
+      return null;
     }
-
-    setComplaint(found || null);
-  }, [id, complaints, user]);
+    return found || null;
+  }, [id, complaints, role, authorityId]);
 
   function logout() {
     clearAuth();

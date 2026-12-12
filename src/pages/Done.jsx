@@ -1,17 +1,11 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import "../styles/done.css";
 
 function Done() {
   const navigate = useNavigate();
-  const [user, setUser] = useState({});
-
-  useEffect(() => {
-    const savedUser =
-      JSON.parse(localStorage.getItem("resolve360_user")) || {};
-
-    setUser(savedUser);
-  }, []);
+  const { user } = useAuth();
+  const currentUser = user || {};
 
   return (
     <div className="done-page">
@@ -21,15 +15,15 @@ function Done() {
 
         <p className="done-small">RESOLVE360</p>
 
-        <h1>Welcome, {user.name || "Student"}!</h1>
+        <h1>Welcome, {currentUser.name || "Student"}!</h1>
 
         <p className="done-message">
           Your account has been created successfully.
         </p>
 
-        {user.hostel && (
+        {currentUser.hostel && (
           <p className="done-hostel">
-            Hostel: <strong>{user.hostel}</strong>
+            Hostel: <strong>{currentUser.hostel}</strong>
           </p>
         )}
 

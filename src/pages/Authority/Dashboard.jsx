@@ -1,48 +1,18 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import { useAuth } from "../../context/AuthContext";
+import { useComplaints } from "../../context/ComplaintContext";
 import "../styles/dashboard.css";
 
 function Dashboard() {
 
   const navigate = useNavigate();
 
-  const [user, setUser] = useState({});
-
-  const [complaints, setComplaints] = useState([]);
-
-  useEffect(() => {
-
-    const savedUser =
-      JSON.parse(
-        localStorage.getItem("resolve360_user")
-      ) || {};
-
-    setUser(savedUser);
-
-    const savedComplaints =
-      JSON.parse(
-        localStorage.getItem("complaints")
-      ) || [];
-
-    setComplaints(savedComplaints);
-
-  }, []);
+  const { user, logout } = useAuth();
+  const { complaints } = useComplaints();
 
   const handleLogout = () => {
 
-    localStorage.removeItem(
-      "resolve360_user"
-    );
-
-    localStorage.removeItem(
-      "role"
-    );
-
-    localStorage.removeItem(
-      "isLoggedIn"
-    );
-
+    logout();
     navigate("/login");
 
   };

@@ -31,7 +31,17 @@ function StudentComplaints() {
   const dispatch = useDispatch();
   const { status, search } = useSelector((state) => state.complaintFilters);
   const [page, setPage] = useState(1);
+  const [updateError, setUpdateError] = useState("");
   const pageSize = 10;
+
+  async function cancelComplaint(id) {
+    setUpdateError("");
+    try {
+      await updateComplaint(id, { status: "Cancelled" });
+    } catch (error) {
+      setUpdateError(error.message || "Could not cancel the complaint. Please try again.");
+    }
+  }
 
   const email = String(user?.email || "").toLowerCase();
   const studentComplaints = complaints.filter((complaint) =>
@@ -96,6 +106,7 @@ function StudentComplaints() {
       </header>
 
       <main className="student-complaints-main">
+        {updateError && <p className="form-error" role="alert">{updateError}</p>}
         <section className="complaints-hero">
           <div className="complaints-hero-copy">
             <p className="complaints-eyebrow">STUDENT PORTAL · CASE TRACKER</p>
@@ -176,7 +187,7 @@ function StudentComplaints() {
                     {complaint.dueAt && !CLOSED_STATUSES.includes(currentStatus) && <div className="deadline-chip"><small>RESPONSE TARGET</small><strong>{formatDate(complaint.dueAt)}</strong></div>}
                   </div>}
 
-                  {currentStatus === "Pending" && <div className="complaint-card-actions"><button type="button" className="toolbar-reset" onClick={() => { if (window.confirm("Cancel this pending complaint?")) updateComplaint(complaint.id, { status: "Cancelled", cancelledAt: new Date().toISOString() }); }}>Cancel complaint</button></div>}
+                  {currentStatus === "Pending" && <div className="complaint-card-actions"><button type="button" className="toolbar-reset" onClick={() => { if (window.confirm("Cancel this pending complaint?")) cancelComplaint(complaint.id); }}>Cancel complaint</button></div>}
 
                   {needsReview && <div className="review-prompt"><p>The authority marked this issue as resolved. Did the repair solve the problem?</p><button onClick={() => navigate("/student/confirm-reopen")}>Confirm or reopen <span>→</span></button></div>}
                 </article>

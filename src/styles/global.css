@@ -20,6 +20,19 @@ body {
   overflow-x: hidden;
 }
 
+.backend-status-banner {
+  position: fixed;
+  z-index: 10000;
+  inset: 10px 12px auto;
+  padding: 12px 16px;
+  border: 1px solid #f87171;
+  border-radius: 10px;
+  background: #451a1a;
+  color: #fee2e2;
+  font-size: 13px;
+  box-shadow: 0 8px 24px #0008;
+}
+
 /* ================================
    ANIMATED 3D BACKGROUND
    ================================ */

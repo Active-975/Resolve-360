@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useComplaints } from "../../context/ComplaintContext.jsx";
 import "../../styles/status-update.css";
@@ -9,28 +9,20 @@ function StatusUpdate() {
   const { id } = useParams();
   const { complaints, updateComplaint } = useComplaints();
 
-  const [selectedId, setSelectedId] = useState(id || "");
-  const [status, setStatus] = useState("Pending");
-  const [adminNote, setAdminNote] = useState("");
+  const [chosenId, setChosenId] = useState("");
+  const [statusOverride, setStatus] = useState(null);
+  const [noteOverride, setAdminNote] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setSelectedId(id || "");
-  }, [id]);
+  const selectedId = id || chosenId;
 
   const selectedComplaint = complaints.find((item) =>
     String(item.id) === String(selectedId)
   );
+  const status = statusOverride ?? selectedComplaint?.status ?? "Pending";
+  const adminNote = noteOverride ?? selectedComplaint?.adminNote ?? "";
 
-  useEffect(() => {
-    if (selectedComplaint) {
-      setStatus(selectedComplaint.status || "Pending");
-      setAdminNote(selectedComplaint.adminNote || "");
-    }
-  }, [selectedComplaint]);
-
-  function handleUpdate(e) {
+  async function handleUpdate(e) {
     e.preventDefault();
     setMessage("");
     setError("");
@@ -40,17 +32,15 @@ function StatusUpdate() {
       return;
     }
 
-    const saved = updateComplaint(selectedComplaint.id, {
-      status,
-      adminNote: adminNote.trim(),
-    });
-
-    if (!saved) {
-      setError("Could not save the update. Please try again.");
-      return;
+    try {
+      await updateComplaint(selectedComplaint.id, {
+        status,
+        adminNote: adminNote.trim(),
+      });
+      setMessage("Complaint status updated successfully.");
+    } catch (saveError) {
+      setError(saveError.message || "Could not save the update. Please try again.");
     }
-
-    setMessage("Complaint status updated successfully.");
   }
 
   return (
@@ -73,7 +63,9 @@ function StatusUpdate() {
               id="complaint"
               value={selectedId}
               onChange={(e) => {
-                setSelectedId(e.target.value);
+                setChosenId(e.target.value);
+                setStatus(null);
+                setAdminNote(null);
                 setMessage("");
                 setError("");
               }}

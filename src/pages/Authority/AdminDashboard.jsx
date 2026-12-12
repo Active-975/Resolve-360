@@ -33,11 +33,6 @@ function AdminDashboard() {
       ["Resolved", "Awaiting Confirmation", "Closed"].includes(complaint.status)
   ).length;
 
-  const anonymousComplaints = complaints.filter(
-    (complaint) =>
-      complaint.anonymous === true
-  ).length;
-
   const breachedComplaints = complaints.filter((complaint) => complaint.adminAttention || complaint.slaStatus === "Breached" || (complaint.escalationLevel || 0) > 0).length;
   const adminAttentionCount = complaints.filter((complaint) => complaint.adminAttention).length;
 
