@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { getHomeForRole, useAuth } from "../context/AuthContext";
 import ResolveLogo from "../components/ResolveLogo";
 import "../styles/login.css";
 import { apiRequest } from "../services/api";
@@ -19,7 +19,9 @@ function Login() {
     try {
       const { user, token } = await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
       updateUser(user, token);
-      navigate("/role");
+      // Existing accounts should return to the dashboard for their saved role.
+      // Only accounts without a role need to complete role selection.
+      navigate(user?.role ? getHomeForRole(user.role) : "/role");
     } catch (requestError) {
       setError(requestError.message);
     }

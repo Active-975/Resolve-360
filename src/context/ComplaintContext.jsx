@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
+import { useAuth } from "./AuthContext";
 
 // This module exports both a provider and its matching hook by design.
 /* eslint react-refresh/only-export-components: off */
@@ -16,11 +17,17 @@ function readComplaints() {
 }
 
 export function ComplaintProvider({ children }) {
+  const { user } = useAuth();
   const [complaints, setComplaints] = useState(readComplaints);
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
+    if (user && !user.role) {
+      setLoadError("");
+      return () => { active = false; };
+    }
+
     const loadComplaints = async () => {
       try {
         const { complaints: fromServer } = await apiRequest("/complaints");
@@ -49,7 +56,7 @@ export function ComplaintProvider({ children }) {
       window.removeEventListener("complaintsUpdated", sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [user?.id, user?.role]);
 
   function saveComplaints(next) {
     localStorage.setItem("complaints", JSON.stringify(next));
