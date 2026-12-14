@@ -71,6 +71,7 @@ function Register() {
             <input
               type="text"
               placeholder="Enter your name"
+              maxLength={150}
               value={name}
               onChange={(e) =>
                 setName(e.target.value)
@@ -92,6 +93,7 @@ function Register() {
             <input
               type="email"
               placeholder="Enter your email"
+              maxLength={254}
               value={email}
               onChange={(e) =>
                 setEmail(e.target.value)
@@ -113,6 +115,7 @@ function Register() {
             <input
               type="text"
               placeholder="Choose a username"
+              maxLength={80}
               value={username}
               onChange={(e) =>
                 setUsername(e.target.value)
@@ -134,6 +137,8 @@ function Register() {
             <input
               type="password"
               placeholder="Create a password"
+              minLength={8}
+              maxLength={128}
               value={password}
               onChange={(e) =>
                 setPassword(e.target.value)
@@ -200,7 +205,6 @@ function Register() {
             </select>
 
           </div>
-
 
           {/* ERROR */}
 

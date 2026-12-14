@@ -281,10 +281,23 @@ app.post("/api/auth/register", async (req, res, next) => {
     if (![name, email, username, password, gender].every((value) => typeof value === "string" && value.trim())) {
       return sendError(res, 400, "Please provide all required account details.");
     }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (name.trim().length > 150 || username.trim().length > 80 || normalizedEmail.length > 254) {
+      return sendError(res, 400, "Name, username, or email is too long.");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return sendError(res, 400, "Enter a valid email address.");
+    }
+    if (password.length < 8 || password.length > 128) {
+      return sendError(res, 400, "Password must be between 8 and 128 characters.");
+    }
+    if (!["Female", "Male", "Other"].includes(gender)) {
+      return sendError(res, 400, "Choose a valid gender option.");
+    }
     const [result] = await pool.execute(
       `INSERT INTO users (name, email, username, gender, role, hostel, password_hash)
        VALUES (?, ?, ?, ?, '', '', ?)`,
-      [name.trim(), email.trim().toLowerCase(), username.trim(), gender, hashPassword(password)],
+      [name.trim(), normalizedEmail, username.trim(), gender, hashPassword(password)],
     );
     const [rows] = await pool.execute("SELECT * FROM users WHERE user_id = ?", [result.insertId]);
     res.status(201).json({ user: publicUser(rows[0]) });
