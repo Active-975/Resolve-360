@@ -16,11 +16,12 @@ export default function Role() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
   const availableRoles = getAvailableRoles(user);
-  const [role, setRole] = useState(user?.role || "Student");
+  const [role, setRole] = useState(user?.role || "");
   const [hostel, setHostel] = useState(user?.hostel || "");
   const [error, setError] = useState("");
 
   async function handleContinue() {
+    if (!role) return setError("Choose Student to continue.");
     if (!availableRoles.includes(role)) return setError("This account cannot use the selected role.");
     if (role === "Student" && !hostel) return setError("Please select your hostel.");
     try {
