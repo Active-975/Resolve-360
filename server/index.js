@@ -7,6 +7,8 @@ import bcrypt from "bcryptjs";
 
 const app = express();
 const port = Number(process.env.API_PORT) || 4000;
+const complaintCategories = ["Hostel", "Mess", "Infrastructure", "Electricity", "Water", "Cleanliness", "Other"];
+const complaintPriorities = ["Low", "Medium", "High", "Urgent"];
 const mysqlHost = process.env.MYSQL_HOST || "127.0.0.1";
 const sessionSecret = process.env.SESSION_SECRET || (process.env.NODE_ENV === "production"
   ? ""
@@ -417,13 +419,34 @@ app.get("/api/complaints", loadOptionalUser, async (req, res, next) => {
 
 app.post("/api/complaints", requireAuth, async (req, res, next) => {
   try {
-    if (!req.body?.title || !req.body?.description) return sendError(res, 400, "Complaint title and description are required.");
+    const { title, category, priority, location, description, anonymous, subcategory } = req.body || {};
+    if (typeof title !== "string" || !title.trim() || title.trim().length > 160
+      || typeof description !== "string" || !description.trim() || description.trim().length > 10000) {
+      return sendError(res, 400, "Provide a complaint title (up to 160 characters) and description (up to 10,000 characters).");
+    }
+    if (!complaintCategories.includes(category) || !complaintPriorities.includes(priority)) {
+      return sendError(res, 400, "Choose a valid complaint category and priority.");
+    }
+    if (location != null && (typeof location !== "string" || location.length > 255)) {
+      return sendError(res, 400, "Location must be 255 characters or fewer.");
+    }
+    if (anonymous != null && typeof anonymous !== "boolean") {
+      return sendError(res, 400, "Anonymous must be true or false.");
+    }
+    if (subcategory != null && (typeof subcategory !== "string" || subcategory.length > 64)) {
+      return sendError(res, 400, "Subcategory must be 64 characters or fewer.");
+    }
+    const [slaRows] = await pool.execute("SELECT hours FROM sla_settings WHERE category = ?", [category]);
+    const slaHours = Number(slaRows[0]?.hours) || 24;
+    const createdAt = new Date();
     const id = await saveComplaint({
-      ...req.body,
-      studentId: req.body.anonymous ? "" : req.dbUser.user_id,
-      studentEmail: req.dbUser.email,
-      studentName: req.body.anonymous ? "Anonymous" : req.dbUser.name,
-      hostel: req.body.anonymous ? "" : req.dbUser.hostel,
+      title: title.trim(), category, subcategory: subcategory || "", priority,
+      location: location?.trim() || "", description: description.trim(), anonymous: Boolean(anonymous),
+      status: "Pending", assignedRole: "Admin", assignedAuthorityId: null,
+      assignedDepartment: category, escalationLevel: 0, slaHours,
+      dueAt: new Date(createdAt.getTime() + slaHours * 60 * 60 * 1000),
+      adminNote: "", adminAttention: false, upvotes: [], createdAt,
+      studentId: anonymous ? "" : req.dbUser.user_id,
     });
     res.status(201).json({ complaint: await getComplaint(id) });
   } catch (cause) {
