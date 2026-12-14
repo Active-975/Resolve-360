@@ -112,7 +112,7 @@ export default function RaiseIssue() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Briefly describe your issue"
-              maxLength={120}
+              maxLength={160}
               required
             />
           </div>
@@ -159,6 +159,7 @@ export default function RaiseIssue() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g. Girls Hostel, Room 204"
+              maxLength={255}
               required
             />
           </div>
@@ -171,6 +172,7 @@ export default function RaiseIssue() {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Explain the issue in detail..."
               rows={6}
+              maxLength={10000}
               required
             />
           </div>
