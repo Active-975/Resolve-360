@@ -492,6 +492,18 @@ app.patch("/api/complaints/:id", requireAuth, async (req, res, next) => {
       if (Object.keys(changes).some((key) => !["status", "adminNote", "resolvedAt", "resolvedBy", "resolvedByEmail", "needsConfirmation"].includes(key))) {
         return sendError(res, 403, "Authorities can update status and resolution notes only.");
       }
+      if ("status" in changes && !["Pending", "In Progress", "Awaiting Confirmation"].includes(changes.status)) {
+        return sendError(res, 400, "Choose Pending, In Progress, or Awaiting Confirmation.");
+      }
+      if ("adminNote" in changes && (typeof changes.adminNote !== "string" || changes.adminNote.length > 5000)) {
+        return sendError(res, 400, "Resolution notes must be 5,000 characters or fewer.");
+      }
+      if ("needsConfirmation" in changes && typeof changes.needsConfirmation !== "boolean") {
+        return sendError(res, 400, "needsConfirmation must be true or false.");
+      }
+      if (changes.status === "Awaiting Confirmation" && changes.needsConfirmation !== true) {
+        return sendError(res, 400, "A resolved complaint must be awaiting student confirmation.");
+      }
     } else if (role !== "Admin") {
       return sendError(res, 403, "This account cannot update complaints.");
     }
