@@ -537,8 +537,9 @@ app.get("/api/sla-settings", async (_req, res, next) => {
 app.put("/api/sla-settings", requireRole("Admin"), async (req, res, next) => {
   try {
     const entries = Object.entries(req.body?.settings || {});
-    if (!entries.length || entries.some(([, hours]) => !Number.isInteger(Number(hours)) || Number(hours) < 1 || Number(hours) > 720)) {
-      return sendError(res, 400, "Provide SLA settings with response times from 1 to 720 hours.");
+    if (!entries.length || entries.some(([category, hours]) => !complaintCategories.includes(category)
+      || !Number.isInteger(Number(hours)) || Number(hours) < 1 || Number(hours) > 720)) {
+      return sendError(res, 400, "Use a supported complaint category and response times from 1 to 720 hours.");
     }
     const connection = await pool.getConnection();
     try {
