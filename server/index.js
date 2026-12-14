@@ -79,13 +79,22 @@ async function loadOptionalUser(req, res, next) {
   try {
     const authorization = req.get("authorization") || "";
     if (!authorization.startsWith("Bearer ")) return next();
-    const [payload, signature] = authorization.slice(7).split(".");
-    if (!payload || !signature) return sendError(res, 401, "Your session is invalid. Please log in again.");
+    const tokenParts = authorization.slice(7).split(".");
+    if (tokenParts.length !== 2 || tokenParts.some((part) => !/^[\w-]+$/.test(part))) {
+      return sendError(res, 401, "Your session is invalid. Please log in again.");
+    }
+    const [payload, signature] = tokenParts;
     const expected = crypto.createHmac("sha256", sessionSecret).update(payload).digest();
     const actual = Buffer.from(signature, "base64url");
     if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return sendError(res, 401, "Your session is invalid. Please log in again.");
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!Number.isInteger(claims.sub) || claims.exp <= Date.now() / 1000) return sendError(res, 401, "Your session has expired. Please log in again.");
+    if (!claims || typeof claims !== "object" || Array.isArray(claims)) {
+      return sendError(res, 401, "Your session is invalid. Please log in again.");
+    }
+    if (!Number.isSafeInteger(claims.sub) || claims.sub < 1 || !Number.isFinite(claims.exp)) {
+      return sendError(res, 401, "Your session is invalid. Please log in again.");
+    }
+    if (claims.exp <= Date.now() / 1000) return sendError(res, 401, "Your session has expired. Please log in again.");
     const [rows] = await pool.execute("SELECT * FROM users WHERE user_id = ?", [claims.sub]);
     if (!rows.length) return sendError(res, 401, "The account for this session no longer exists.");
     req.dbUser = rows[0];
