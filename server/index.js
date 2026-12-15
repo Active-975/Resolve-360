@@ -226,6 +226,15 @@ async function getComplaint(id) {
   return rows.length ? complaintFromRow(rows[0]) : null;
 }
 
+async function recordComplaintEvent({ complaintId, actorUserId = null, eventType, oldStatus = null, newStatus = null, note = null }) {
+  await pool.execute(
+    `INSERT INTO complaint_events
+      (complaint_id, actor_user_id, event_type, old_status, new_status, note)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [complaintId, actorUserId, eventType, oldStatus, newStatus, note],
+  );
+}
+
 function dateOrNull(value) {
   if (!value) return null;
   const date = new Date(value);
@@ -448,6 +457,12 @@ app.post("/api/complaints", requireAuth, async (req, res, next) => {
       adminNote: "", adminAttention: false, upvotes: [], createdAt,
       studentId: anonymous ? "" : req.dbUser.user_id,
     });
+    await recordComplaintEvent({
+      complaintId: id,
+      actorUserId: req.dbUser.user_id,
+      eventType: "created",
+      newStatus: "Pending",
+    });
     res.status(201).json({ complaint: await getComplaint(id) });
   } catch (cause) {
     if (cause.status) return sendError(res, cause.status, cause.message);
@@ -486,6 +501,14 @@ app.patch("/api/complaints/:id", requireAuth, async (req, res, next) => {
       }
 
       await saveComplaint({ ...existing, ...studentChanges }, existing.id);
+      await recordComplaintEvent({
+        complaintId: existing.id,
+        actorUserId: req.dbUser.user_id,
+        eventType: "status_changed",
+        oldStatus: existing.status,
+        newStatus: studentChanges.status,
+        note: studentChanges.adminNote || null,
+      });
       return res.json({ complaint: await getComplaint(existing.id) });
     } else if (role === "Authority") {
       if (Number(existing.assignedAuthorityUserId) !== req.dbUser.user_id) return sendError(res, 403, "You can update only complaints assigned to your account.");
@@ -508,6 +531,16 @@ app.patch("/api/complaints/:id", requireAuth, async (req, res, next) => {
       return sendError(res, 403, "This account cannot update complaints.");
     }
     await saveComplaint({ ...existing, ...changes }, existing.id);
+    if (changes.status && changes.status !== existing.status) {
+      await recordComplaintEvent({
+        complaintId: existing.id,
+        actorUserId: req.dbUser.user_id,
+        eventType: "status_changed",
+        oldStatus: existing.status,
+        newStatus: changes.status,
+        note: changes.adminNote || null,
+      });
+    }
     res.json({ complaint: await getComplaint(existing.id) });
   } catch (cause) {
     if (cause.status) return sendError(res, cause.status, cause.message);
