@@ -1,6 +1,6 @@
 # Resolve360
 
-Resolve360 uses a React/Vite frontend, an Express API, and MySQL. The database is `resolve360`; the three-table design and ID relationships are documented in `server/SCHEMA.md`.
+Resolve360 uses a React/Vite frontend, an Express API, and MySQL. The database is `resolve360`; its tables, relationships, and migrations are documented in `server/SCHEMA.md`.
 
 ## 1. Create the MySQL database (new installation)
 
@@ -10,9 +10,9 @@ Install and start MySQL Server. Then run the schema file using a terminal:
 mysql -u root -p < server/schema.sql
 ```
 
-Enter the MySQL root password when prompted. Alternatively, open `server/schema.sql` in MySQL Workbench and execute it. The script creates and selects the `resolve360` database, creates the three tables and seeds the SLA defaults.
+Enter the MySQL root password when prompted. Alternatively, open `server/schema.sql` in MySQL Workbench and execute it. The script creates and selects the `resolve360` database, creates the app tables and seeds the SLA defaults.
 
-If you already created the earlier tables and have data in them, do not run the fresh schema over them. Back up the database, then run `server/migrate-existing.sql` once. It adds the app fields while retaining the existing user and complaint rows.
+If you already created the earlier tables and have data in them, do not run the fresh schema over them. Back up the database and follow the migration order in `server/SCHEMA.md`. Existing app databases need the one-time `server/migrate-complaint-feedback.sql` migration to support complaint ownership and student feedback.
 
 ## 2. Configure the Express API
 
@@ -42,6 +42,15 @@ Keep both terminal tabs open. Visit `http://localhost:5173/`; Vite forwards `/ap
 For a one-click local launch, double-click `start-resolve360.bat`. It opens the API and frontend in minimized Command Prompt windows and opens the website. Keep those windows open while using the app; close them when you are done.
 
 After a database reset, create an Admin account from the project folder with `npm.cmd run create-admin`. The password is entered without being displayed. Student accounts can register through the website.
+
+## Production deployment
+
+1. Provision MySQL 8 and apply `server/schema.sql` for a new database, or follow the one-time migrations in `server/SCHEMA.md` for an existing database.
+2. Configure `server/.env` with a least-privilege MySQL account, `API_PORT`, and a long random `SESSION_SECRET` (at least 32 random bytes). Keep this file private.
+3. Build and start the same-origin app: `npm.cmd run build`, then set `NODE_ENV=production` and run `npm.cmd start`. Express serves the React build and `/api` from the same origin.
+4. Put the service behind HTTPS and a reverse proxy, restrict MySQL to the application network, and configure regular database backups and monitoring.
+
+Production requires an explicit `SESSION_SECRET`; the local development fallback is rejected when `NODE_ENV=production`. See [server/README.md](server/README.md) for API and data flow details.
 
 To inspect the database from PowerShell, launch MySQL with:
 

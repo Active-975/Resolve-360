@@ -12,6 +12,7 @@ import {
   resetFilters,
 } from "../store/store.js";
 import "../styles/student-complaints.css";
+import "../styles/student-feedback-actions.css";
 
 const CLOSED_STATUSES = ["Resolved", "Awaiting Confirmation", "Closed"];
 
@@ -44,7 +45,7 @@ function StudentComplaints() {
   }
 
   const email = String(user?.email || "").toLowerCase();
-  const studentComplaints = complaints.filter((complaint) =>
+  const studentComplaints = user?.role === "Student" ? complaints : complaints.filter((complaint) =>
     String(complaint.email || complaint.studentEmail || complaint.userEmail || "").toLowerCase() === email
   );
 
@@ -130,7 +131,7 @@ function StudentComplaints() {
         <section className="complaint-toolbar" aria-label="Filter complaints">
           <div className="complaint-search-wrap"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search title, category, location or ID" value={search} onChange={(event) => { setPage(1); dispatch(setSearchFilter(event.target.value)); }} aria-label="Search complaints" /></div>
           <select value={status} onChange={(event) => { setPage(1); dispatch(setStatusFilter(event.target.value)); }} aria-label="Filter complaints by status">
-            <option value="All">All statuses</option><option value="Pending">Pending</option><option value="Reopened">Reopened</option><option value="In Progress">In progress</option><option value="Resolved">Resolved</option><option value="Cancelled">Cancelled</option>
+            <option value="All">All statuses</option><option value="Pending">Pending</option><option value="Reopened">Reopened</option><option value="In Progress">In progress</option><option value="Awaiting Confirmation">Awaiting confirmation</option><option value="Resolved">Resolved</option><option value="Closed">Closed</option><option value="Cancelled">Cancelled</option>
           </select>
           <button className="toolbar-reset" type="button" onClick={() => { setPage(1); dispatch(resetFilters()); }}>Reset filters</button>
         </section>
@@ -188,6 +189,13 @@ function StudentComplaints() {
                   </div>}
 
                   {currentStatus === "Pending" && <div className="complaint-card-actions"><button type="button" className="toolbar-reset" onClick={() => { if (window.confirm("Cancel this pending complaint?")) cancelComplaint(complaint.id); }}>Cancel complaint</button></div>}
+
+                  {["Resolved", "Awaiting Confirmation", "Closed"].includes(currentStatus) && <div className="complaint-card-actions feedback-card-action">
+                    <span>{complaint.feedback ? `You rated this ${complaint.feedback.rating} out of 5` : "The issue is resolved. How was your experience?"}</span>
+                    <button type="button" className="feedback-card-button" onClick={() => navigate(`/student/complaints/${encodeURIComponent(complaint.id)}/feedback`)}>
+                      {complaint.feedback ? "Edit feedback" : "Share feedback"}<span aria-hidden="true"> →</span>
+                    </button>
+                  </div>}
 
                   {needsReview && <div className="review-prompt"><p>The authority marked this issue as resolved. Did the repair solve the problem?</p><button onClick={() => navigate("/student/confirm-reopen")}>Confirm or reopen <span>→</span></button></div>}
                 </article>

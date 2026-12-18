@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "node --env-file-if-exists=server/.env server/index.js",
+    "start": "node --env-file-if-exists=server/.env server/index.js",
     "create-admin": "node --env-file-if-exists=server/.env server/create-admin.js",
     "build": "vite build",
     "lint": "eslint .",

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 // This module exports both a provider and its matching hook by design.
 /* eslint react-refresh/only-export-components: off */
@@ -25,6 +25,12 @@ function normalizeRole(role) {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readUser);
+
+  useEffect(() => {
+    const handleSessionExpired = () => setUser(null);
+    window.addEventListener("resolve360:session-expired", handleSessionExpired);
+    return () => window.removeEventListener("resolve360:session-expired", handleSessionExpired);
+  }, []);
 
   function updateUser(nextUser, token) {
     const normalizedUser = nextUser

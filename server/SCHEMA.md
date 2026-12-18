@@ -1,4 +1,4 @@
-# Resolve360 MySQL schema
+﻿# Resolve360 MySQL schema
 
 Database name: `resolve360`.
 
@@ -7,11 +7,12 @@ Database name: `resolve360`.
 | Table | Purpose | Important relationships |
 |---|---|---|
 | `users` | Student, Authority, and Admin accounts | Unique email and optional unique Authority code |
-| `complaints` | Current complaint state and workflow fields | Nullable submitter and assigned Authority both reference `users.user_id` |
-| `sla_settings` | Configurable response window by category | Category is the natural primary key; hours are constrained to 1–720 |
+| `complaints` | Current complaint state and workflow fields | Nullable submitter, private owner, and assigned Authority reference `users.user_id` |
+| `sla_settings` | Configurable response window by category | Category is the natural primary key; hours are constrained to 1â€“720 |
 | `complaint_events` | Append-only status event history | Complaint FK cascades on complaint deletion; actor FK becomes null if an account is deleted |
+| `complaint_feedback` | Student rating and optional comment for a resolved complaint | One row per complaint; complaint FK cascades; student FK becomes null if an account is deleted |
 
-An anonymous complaint has `student_id = NULL`; it can still have an assigned Authority. Passwords are stored only as hashes.
+An anonymous complaint has `student_id = NULL`; `owner_user_id` stores a private ownership link so its submitter can still track it and provide feedback. API responses continue to redact the submitter's identity. Passwords are stored only as hashes.
 
 ## Normalization
 
@@ -20,6 +21,8 @@ User details are kept once in `users` and reached through foreign keys. Complain
 `assigned_department` is retained because the application supports it independently of category. If the business rule becomes that department must always equal category, remove that duplicate value in a coordinated API migration.
 
 `complaint_events` records new complaint creation and subsequent status changes with actor, prior/current status, note, and time. Existing rows receive a `legacy_snapshot` event representing only the state available at migration time. Earlier status transitions cannot be reconstructed.
+
+`complaint_feedback` stores one editable 1â€“5 star rating and optional comment per complaint. Students can read and write feedback only for complaints linked to their account and only after resolution. Existing anonymous reports cannot be linked to their former submitter because that relationship was not previously stored.
 
 ## Views
 
@@ -31,8 +34,8 @@ Use views as read models. Write through the API and base tables so authorization
 
 ## Indexes
 
-`(student_id, created_at)` and `(assigned_authority_user_id, created_at)` support the API's owner-filtered newest-first lists. `(status, assigned_role, due_at)` supports overdue queue work, and `(category, status, created_at)` supports dashboard aggregation. On an existing database, apply the index migration only if the corresponding composite indexes are absent.
+`(student_id, created_at)` and `(owner_user_id, created_at)` support the student's owner-filtered newest-first list, including anonymous reports. `(assigned_authority_user_id, created_at)` supports Authority queues. `(status, assigned_role, due_at)` supports overdue work, and `(category, status, created_at)` supports dashboard aggregation. On an existing database, apply index migrations only when the corresponding indexes are absent.
 
 ## Migrations
 
-For an existing installation, back up first, then run `migrate-existing.sql` once if the base schema has not been migrated. Run `migrate-dbms-enhancements.sql` to add the audit table and views. Add the two query indexes from `migrate-dbms-indexes.sql` only if `SHOW INDEX FROM complaints` confirms they are absent. The enhancement migration may be rerun safely; it seeds snapshots only for complaints without events. Do not run the fresh-install schema over a populated database.
+For an existing installation, back up first. Run `migrate-existing.sql` once if the base schema has not been migrated, run `migrate-dbms-enhancements.sql` to add the event table and views, and apply `migrate-complaint-feedback.sql` once to add private ownership and student feedback. Add the query indexes from `migrate-dbms-indexes.sql` only when they are missing. Do not run the fresh-install schema over a populated database.

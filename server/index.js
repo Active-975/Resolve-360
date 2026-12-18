@@ -1,12 +1,16 @@
 import express from "express";
 import crypto from "node:crypto";
 import { Buffer } from "node:buffer";
+import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 import bcrypt from "bcryptjs";
 
 const app = express();
 const port = Number(process.env.API_PORT) || 4000;
+const staticDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
+const isProduction = process.env.NODE_ENV === "production";
 const complaintCategories = ["Hostel", "Mess", "Infrastructure", "Electricity", "Water", "Cleanliness", "Other"];
 const complaintPriorities = ["Low", "Medium", "High", "Urgent"];
 const mysqlHost = process.env.MYSQL_HOST || "127.0.0.1";
@@ -226,6 +230,14 @@ async function getComplaint(id) {
   return rows.length ? complaintFromRow(rows[0]) : null;
 }
 
+async function isComplaintOwnedByUser(complaintId, userId) {
+  const [rows] = await pool.execute(
+    "SELECT complaint_id FROM complaints WHERE complaint_id = ? AND (owner_user_id = ? OR student_id = ?) LIMIT 1",
+    [complaintId, userId, userId],
+  );
+  return rows.length > 0;
+}
+
 async function recordComplaintEvent({ complaintId, actorUserId = null, eventType, oldStatus = null, newStatus = null, note = null }) {
   await pool.execute(
     `INSERT INTO complaint_events
@@ -274,9 +286,10 @@ async function saveComplaint(complaint, id = null) {
     cancelled_at, resolved_by_email, upvotes, created_at, assigned_at`;
 
   if (id == null) {
+    const ownerUserId = Number(complaint.ownerUserId || complaint.studentId) || null;
     const [result] = await pool.execute(
-      `INSERT INTO complaints (${columns}) VALUES (${values.map(() => "?").join(", ")})`,
-      values,
+      `INSERT INTO complaints (${columns}, owner_user_id) VALUES (${values.map(() => "?").join(", ")}, ?)`,
+      [...values, ownerUserId],
     );
     return result.insertId;
   }
@@ -370,6 +383,61 @@ app.get("/api/authorities", requireRole("Admin"), async (_req, res, next) => {
   }
 });
 
+app.get("/api/feedback", requireRole("Admin"), async (req, res, next) => {
+  try {
+    const rating = req.query.rating == null || req.query.rating === "All" ? null : Number(req.query.rating);
+    const search = String(req.query.search || "").trim().slice(0, 120);
+    const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
+    const pageSize = Math.min(100, Math.max(1, Math.floor(Number(req.query.pageSize) || 25)));
+    if (rating != null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+      return sendError(res, 400, "Rating filter must be between 1 and 5.");
+    }
+    const conditions = [];
+    const values = [];
+    if (rating != null) { conditions.push("f.rating = ?"); values.push(rating); }
+    if (search) {
+      conditions.push("(c.title LIKE ? OR c.category LIKE ? OR f.comment LIKE ?)");
+      const pattern = `%${search}%`;
+      values.push(pattern, pattern, pattern);
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const [[summary]] = await pool.query(
+      `SELECT COUNT(*) AS total, COALESCE(ROUND(AVG(rating), 1), 0) AS average,
+              COALESCE(SUM(rating <= 2), 0) AS low_ratings
+       FROM complaint_feedback`,
+    );
+    const [[count]] = await pool.execute(
+      `SELECT COUNT(*) AS total FROM complaint_feedback f JOIN complaints c ON c.complaint_id = f.complaint_id ${where}`,
+      values,
+    );
+    const [rows] = await pool.execute(
+      `SELECT f.feedback_id, f.complaint_id, c.title, c.category, c.status,
+              c.anonymous, f.rating, f.comment, f.created_at, f.updated_at,
+              CASE WHEN c.anonymous THEN 'Anonymous student' ELSE COALESCE(u.name, 'Former student') END AS student_name
+       FROM complaint_feedback f
+       JOIN complaints c ON c.complaint_id = f.complaint_id
+       LEFT JOIN users u ON u.user_id = f.student_id
+       ${where}
+       ORDER BY f.updated_at DESC, f.feedback_id DESC
+       LIMIT ? OFFSET ?`,
+      [...values, pageSize, (page - 1) * pageSize],
+    );
+    res.json({
+      summary: { total: Number(summary.total), average: Number(summary.average), lowRatings: Number(summary.low_ratings) },
+      feedback: rows.map((row) => ({
+        id: Number(row.feedback_id), complaintId: row.complaint_id,
+        title: row.title, category: displayValue(row.category), status: displayValue(row.status),
+        anonymous: Boolean(row.anonymous), studentName: row.student_name,
+        rating: Number(row.rating), comment: row.comment,
+        createdAt: asIso(row.created_at), updatedAt: asIso(row.updated_at),
+      })),
+      pagination: { page, pageSize, total: Number(count.total), pageCount: Math.max(1, Math.ceil(Number(count.total) / pageSize)) },
+    });
+  } catch (cause) {
+    next(cause);
+  }
+});
+
 app.patch("/api/users/:id", requireAuth, async (req, res, next) => {
   try {
     if (Number(req.params.id) !== req.dbUser.user_id && displayValue(req.dbUser.role) !== "Admin") {
@@ -377,17 +445,17 @@ app.patch("/api/users/:id", requireAuth, async (req, res, next) => {
     }
     const allowed = ["name", "username", "gender", "role", "hostel"];
     const changes = Object.fromEntries(allowed.filter((field) => field in (req.body || {})).map((field) => [field, req.body[field]]));
-    const fields = Object.keys(changes);
-    if (!fields.length) return sendError(res, 400, "No supported user fields were provided.");
+    if (!Object.keys(changes).length) return sendError(res, 400, "No supported user fields were provided.");
     if ("role" in changes) {
       const [currentRows] = await pool.execute("SELECT role FROM users WHERE user_id = ?", [req.params.id]);
       if (!currentRows.length) return sendError(res, 404, "User not found.");
       const currentRole = displayValue(currentRows[0].role);
       const nextRole = displayValue(changes.role);
       if (currentRole && currentRole !== nextRole) return sendError(res, 403, "An account role cannot be changed through role selection.");
-      if (!currentRole && nextRole !== "Student") return sendError(res, 403, "New self-registered accounts can only select Student.");
+      if (!currentRole && !["Student", "Admin"].includes(nextRole)) return sendError(res, 400, "Choose Student or Admin.");
       changes.role = nextRole;
     }
+    const fields = Object.keys(changes);
     await pool.execute(`UPDATE users SET ${fields.map((field) => `\`${field}\` = ?`).join(", ")} WHERE user_id = ?`, [...Object.values(changes), req.params.id]);
     const [rows] = await pool.execute("SELECT * FROM users WHERE user_id = ?", [req.params.id]);
     if (!rows.length) return sendError(res, 404, "User not found.");
@@ -404,8 +472,8 @@ app.get("/api/complaints", loadOptionalUser, async (req, res, next) => {
     if (req.dbUser) {
       const role = displayValue(req.dbUser.role);
       if (role === "Student") {
-        query += " WHERE c.student_id = ?";
-        values = [req.dbUser.user_id];
+        query += " WHERE c.owner_user_id = ? OR c.student_id = ?";
+        values = [req.dbUser.user_id, req.dbUser.user_id];
       } else if (role === "Authority") {
         query += " WHERE c.assigned_authority_user_id = ? AND c.assigned_role = 'Authority'";
         values = [req.dbUser.user_id];
@@ -416,7 +484,23 @@ app.get("/api/complaints", loadOptionalUser, async (req, res, next) => {
     query += " ORDER BY c.created_at DESC";
     const [rows] = await pool.execute(query, values);
     const complaints = rows.map(complaintFromRow);
-    if (req.dbUser) return res.json({ complaints });
+    if (req.dbUser) {
+      if (displayValue(req.dbUser.role) === "Student") {
+        const [feedbackRows] = await pool.execute(
+          `SELECT f.complaint_id, f.rating, f.comment, f.created_at, f.updated_at
+           FROM complaint_feedback f
+           JOIN complaints c ON c.complaint_id = f.complaint_id
+          WHERE (c.owner_user_id = ? OR c.student_id = ?) AND f.student_id = ?`,
+          [req.dbUser.user_id, req.dbUser.user_id, req.dbUser.user_id],
+        );
+        const feedbackByComplaint = new Map(feedbackRows.map((row) => [Number(row.complaint_id), {
+          rating: Number(row.rating), comment: row.comment,
+          createdAt: asIso(row.created_at), updatedAt: asIso(row.updated_at),
+        }]));
+        for (const complaint of complaints) complaint.feedback = feedbackByComplaint.get(Number(complaint.id)) || null;
+      }
+      return res.json({ complaints });
+    }
     const publicComplaints = complaints.map(({ id, category, department, status, createdAt, resolvedAt, confirmedAt, updatedAt, dueAt }) => ({
       id, category, department, status, createdAt, resolvedAt, confirmedAt, updatedAt, dueAt,
     }));
@@ -456,6 +540,7 @@ app.post("/api/complaints", requireAuth, async (req, res, next) => {
       dueAt: new Date(createdAt.getTime() + slaHours * 60 * 60 * 1000),
       adminNote: "", adminAttention: false, upvotes: [], createdAt,
       studentId: anonymous ? "" : req.dbUser.user_id,
+      ownerUserId: req.dbUser.user_id,
     });
     await recordComplaintEvent({
       complaintId: id,
@@ -477,7 +562,7 @@ app.patch("/api/complaints/:id", requireAuth, async (req, res, next) => {
     const role = displayValue(req.dbUser.role);
     const changes = req.body || {};
     if (role === "Student") {
-      if (Number(existing.studentId) !== req.dbUser.user_id) return sendError(res, 403, "You can update only your own complaints.");
+      if (!await isComplaintOwnedByUser(existing.id, req.dbUser.user_id)) return sendError(res, 403, "You can update only your own complaints.");
       const requestedStatus = String(changes.status || "");
       const now = new Date();
       let studentChanges;
@@ -548,6 +633,70 @@ app.patch("/api/complaints/:id", requireAuth, async (req, res, next) => {
   }
 });
 
+app.get("/api/complaints/:id/feedback", requireAuth, async (req, res, next) => {
+  try {
+    if (displayValue(req.dbUser.role) !== "Student") return sendError(res, 403, "Only students can view complaint feedback.");
+    const [rows] = await pool.execute(
+      `SELECT c.complaint_id, c.title, c.status, c.category, c.created_at,
+              f.rating, f.comment, f.created_at AS feedback_created_at, f.updated_at AS feedback_updated_at
+       FROM complaints c
+       LEFT JOIN complaint_feedback f ON f.complaint_id = c.complaint_id AND f.student_id = ?
+       WHERE c.complaint_id = ? AND (c.owner_user_id = ? OR c.student_id = ?)
+       LIMIT 1`,
+      [req.dbUser.user_id, req.params.id, req.dbUser.user_id, req.dbUser.user_id],
+    );
+    if (!rows.length) return sendError(res, 404, "Complaint not found.");
+    const row = rows[0];
+    const feedback = row.rating == null ? null : {
+      rating: Number(row.rating), comment: row.comment,
+      createdAt: asIso(row.feedback_created_at), updatedAt: asIso(row.feedback_updated_at),
+    };
+    res.json({
+      complaint: { id: row.complaint_id, title: row.title, category: displayValue(row.category), status: displayValue(row.status) },
+      eligible: ["Resolved", "Awaiting Confirmation", "Closed"].includes(displayValue(row.status)),
+      feedback,
+    });
+  } catch (cause) {
+    next(cause);
+  }
+});
+
+app.post("/api/complaints/:id/feedback", requireAuth, async (req, res, next) => {
+  try {
+    if (displayValue(req.dbUser.role) !== "Student") return sendError(res, 403, "Only students can leave complaint feedback.");
+    if (!await isComplaintOwnedByUser(req.params.id, req.dbUser.user_id)) return sendError(res, 404, "Complaint not found.");
+    const rating = Number(req.body?.rating);
+    const comment = req.body?.comment == null ? "" : req.body.comment;
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return sendError(res, 400, "Choose a rating from 1 to 5 stars.");
+    if (typeof comment !== "string" || comment.length > 2000) return sendError(res, 400, "Feedback must be 2,000 characters or fewer.");
+    const [complaints] = await pool.execute(
+      "SELECT status FROM complaints WHERE complaint_id = ? AND (owner_user_id = ? OR student_id = ?) LIMIT 1",
+      [req.params.id, req.dbUser.user_id, req.dbUser.user_id],
+    );
+    if (!complaints.length) return sendError(res, 404, "Complaint not found.");
+    if (!["Resolved", "Awaiting Confirmation", "Closed"].includes(displayValue(complaints[0].status))) {
+      return sendError(res, 409, "You can leave feedback after the complaint has been resolved.");
+    }
+    await pool.execute(
+      `INSERT INTO complaint_feedback (complaint_id, student_id, rating, comment)
+       VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment), updated_at = CURRENT_TIMESTAMP`,
+      [req.params.id, req.dbUser.user_id, rating, comment.trim()],
+    );
+    const [savedRows] = await pool.execute(
+      "SELECT rating, comment, created_at, updated_at FROM complaint_feedback WHERE complaint_id = ?",
+      [req.params.id],
+    );
+    const saved = savedRows[0];
+    res.json({ feedback: {
+      rating: Number(saved.rating), comment: saved.comment,
+      createdAt: asIso(saved.created_at), updatedAt: asIso(saved.updated_at),
+    } });
+  } catch (cause) {
+    next(cause);
+  }
+});
+
 app.delete("/api/complaints/:id", requireRole("Admin"), async (req, res, next) => {
   try {
     const [result] = await pool.execute("DELETE FROM complaints WHERE complaint_id = ?", [req.params.id]);
@@ -595,6 +744,14 @@ app.put("/api/sla-settings", requireRole("Admin"), async (req, res, next) => {
     next(cause);
   }
 });
+
+if (isProduction) {
+  app.use(express.static(staticDirectory));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api/")) return next();
+    res.sendFile(path.join(staticDirectory, "index.html"), (cause) => { if (cause) next(cause); });
+  });
+}
 
 app.use((cause, _req, res, next) => {
   console.error("API error:", cause.message);

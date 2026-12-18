@@ -24,7 +24,6 @@ export function ComplaintProvider({ children }) {
   useEffect(() => {
     let active = true;
     if (user && !user.role) {
-      setLoadError("");
       return () => { active = false; };
     }
 
@@ -56,7 +55,7 @@ export function ComplaintProvider({ children }) {
       window.removeEventListener("complaintsUpdated", sync);
       window.removeEventListener("storage", sync);
     };
-  }, [user?.id, user?.role]);
+  }, [user]);
 
   function saveComplaints(next) {
     localStorage.setItem("complaints", JSON.stringify(next));
@@ -104,8 +103,22 @@ export function ComplaintProvider({ children }) {
     return true;
   }
 
+  async function submitComplaintFeedback(id, feedback) {
+    const { feedback: saved } = await apiRequest(`/complaints/${encodeURIComponent(id)}/feedback`, {
+      method: "POST",
+      body: JSON.stringify(feedback),
+    });
+    setComplaints((current) => {
+      const next = current.map((item) => String(item.id) === String(id) ? { ...item, feedback: saved } : item);
+      localStorage.setItem("complaints", JSON.stringify(next));
+      return next;
+    });
+    setLoadError("");
+    return saved;
+  }
+
   return (
-    <ComplaintContext.Provider value={{ complaints, loadError, addComplaint, updateComplaint, deleteComplaint }}>
+    <ComplaintContext.Provider value={{ complaints, loadError, addComplaint, updateComplaint, deleteComplaint, submitComplaintFeedback }}>
       {children}
     </ComplaintContext.Provider>
   );

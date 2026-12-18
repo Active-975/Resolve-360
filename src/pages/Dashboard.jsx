@@ -23,6 +23,8 @@ function Dashboard() {
 
   // Get complaints belonging to the logged-in student.
   const myComplaints = useMemo(() => {
+    // The API returns a private, owner-scoped list so anonymous reports remain visible to their submitter.
+    if (currentUser.role === "Student") return complaints;
     const email = String(currentUser.email || "")
       .trim()
       .toLowerCase();
@@ -43,7 +45,7 @@ function Dashboard() {
 
       return complaintEmail === email;
     });
-  }, [complaints, currentUser.email]);
+  }, [complaints, currentUser.email, currentUser.role]);
 
   // Complaint statistics: calculated from existing data.
   const totalComplaints = myComplaints.length;

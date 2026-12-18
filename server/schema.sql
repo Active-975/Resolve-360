@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS complaints (
   complaint_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   student_id INT NULL,
+  owner_user_id INT NULL,
   assigned_authority_user_id INT NULL,
   title VARCHAR(160) NOT NULL,
   category VARCHAR(32) NOT NULL,
@@ -48,6 +49,8 @@ CREATE TABLE IF NOT EXISTS complaints (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_complaints_student FOREIGN KEY (student_id)
     REFERENCES users(user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_complaints_owner FOREIGN KEY (owner_user_id)
+    REFERENCES users(user_id) ON DELETE SET NULL,
   CONSTRAINT fk_complaints_authority FOREIGN KEY (assigned_authority_user_id)
     REFERENCES users(user_id) ON DELETE SET NULL,
   INDEX idx_complaints_status (status),
@@ -55,9 +58,28 @@ CREATE TABLE IF NOT EXISTS complaints (
   INDEX idx_complaints_authority (assigned_authority_user_id),
   INDEX idx_complaints_created (created_at),
   INDEX idx_complaints_student_created (student_id, created_at),
+  INDEX idx_complaints_owner_created (owner_user_id, created_at),
   INDEX idx_complaints_authority_created (assigned_authority_user_id, created_at),
   INDEX idx_complaints_queue (status, assigned_role, due_at),
   INDEX idx_complaints_category_status_created (category, status, created_at)
+) ENGINE=InnoDB;
+
+-- Student feedback is private to the complaint owner and is available after resolution.
+CREATE TABLE IF NOT EXISTS complaint_feedback (
+  feedback_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  complaint_id INT NOT NULL,
+  student_id INT NULL,
+  rating TINYINT UNSIGNED NOT NULL,
+  comment VARCHAR(2000) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT chk_complaint_feedback_rating CHECK (rating BETWEEN 1 AND 5),
+  CONSTRAINT uq_complaint_feedback_complaint UNIQUE (complaint_id),
+  CONSTRAINT fk_complaint_feedback_complaint FOREIGN KEY (complaint_id)
+    REFERENCES complaints(complaint_id) ON DELETE CASCADE,
+  CONSTRAINT fk_complaint_feedback_student FOREIGN KEY (student_id)
+    REFERENCES users(user_id) ON DELETE SET NULL,
+  INDEX idx_complaint_feedback_student (student_id, created_at)
 ) ENGINE=InnoDB;
 
 -- Append-only workflow audit trail. Complaint row remains the current snapshot.

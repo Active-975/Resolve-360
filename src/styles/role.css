@@ -65,7 +65,7 @@
 
 .role-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   max-width: 570px;
   margin: 0 auto;
   gap: 18px;
@@ -125,6 +125,35 @@
   box-shadow:
     0 15px 35px rgba(168, 85, 247, 0.18),
     0 0 25px rgba(236, 72, 153, 0.08);
+}
+
+.role-option:disabled,
+.role-option:disabled:hover {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+  color: #8f879a;
+  cursor: not-allowed;
+  opacity: 0.72;
+  transform: none;
+  box-shadow: none;
+}
+
+.role-option small {
+  display: block;
+  margin: 8px 10px 0;
+  color: #9f94ad;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.role-admin-note {
+  max-width: 490px;
+  margin: 14px auto 0;
+  color: #a99db4;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 .role-option.selected {

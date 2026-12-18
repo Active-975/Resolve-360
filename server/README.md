@@ -24,11 +24,13 @@ Keep `server/.env` private. Do not commit real passwords or session secrets.
 
 The `complaints` row holds the latest status (`Pending`, `In Progress`, `Awaiting Confirmation`, `Resolved`, `Reopened`, `Cancelled`, or `Closed`) plus workflow details such as assignment, notes, SLA deadline, and resolution timestamps. `updated_at` records when the row last changed.
 
+Students can submit or edit a 1 to 5 star rating and optional note for a complaint after it reaches `Awaiting Confirmation`, `Resolved`, or `Closed`. Student endpoints expose feedback only to its complaint owner; an Admin-only inbox reviews the feedback. `owner_user_id` is a private ownership link: anonymous reports continue to return no student identity, while the submitter can still see the report and leave feedback. Admin views label anonymous submitters as anonymous. Existing anonymous complaints cannot be linked during migration because their submitter was not stored.
+
 The backend checks overdue active complaints once per minute. It marks unassigned overdue complaints for Admin review and escalates overdue Authority assignments back to Admin. The browser refreshes its complaint list from the API periodically; it does not write escalation changes itself.
 
 ## Important current limitation
 
-The database stores the complaint's current state, not a complete timeline of every edit. For example, if its status changes from `Pending` to `In Progress` to `Resolved`, the row keeps the latest status and resolution timestamps; it does not retain each prior status, who changed it, or when each change happened. A `complaint_status_history` table would be needed for a full audit trail.
+`complaint_events` records complaint creation and status changes, while the `complaints` row stores the current snapshot. Changes such as reassignment and SLA edits are not all captured as events, so this is not a complete audit trail of every field change.
 
 Complaint edits now wait for the API response before updating the browser cache. If the API rejects an edit or cannot reach MySQL, the page keeps the old complaint data and shows the error. New complaint submission also waits for the API before reporting success.
 
@@ -42,6 +44,9 @@ Complaint edits now wait for the API response before updating the browser cache.
 | `GET /api/complaints` | Load complaints visible to the signed-in user | Signed-in users; public response is limited |
 | `POST /api/complaints` | Submit a complaint | Signed-in users |
 | `PATCH /api/complaints/:id` | Update an allowed complaint's workflow fields | Owner, assigned Authority, or Admin, with role checks |
+| `GET /api/complaints/:id/feedback` | Load a complaint and the student's saved feedback | Complaint owner (Student) |
+| `POST /api/complaints/:id/feedback` | Save or edit a 1–5 star rating and comment | Complaint owner (Student), after resolution |
+| `GET /api/feedback` | Search and review paginated student feedback | Admin; reporter names stay hidden for anonymous complaints |
 | `DELETE /api/complaints/:id` | Delete a complaint | Admin |
 | `GET /api/authorities` | List Authority accounts for assignment | Admin |
 | `GET /api/sla-settings` | Read category response times | Public |
@@ -50,7 +55,8 @@ Complaint edits now wait for the API response before updating the browser cache.
 ## Database tables
 
 - `users`: student, Authority, and Admin accounts. Passwords are stored as hashes.
-- `complaints`: submitted reports and their latest workflow state. It links to submitter and assigned Authority using user IDs.
+- `complaints`: submitted reports and their latest workflow state. It stores a private owner link separately from the visible submitter so anonymous reports remain trackable by their student.
+- `complaint_feedback`: one editable rating and optional comment per resolved complaint.
 - `sla_settings`: response time in hours for each complaint category.
 
 See `SCHEMA.md` for column and migration details. Existing databases should use the migration scripts, not the fresh-install schema.

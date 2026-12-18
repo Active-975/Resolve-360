@@ -2,8 +2,9 @@ const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
 export async function apiRequest(path, options = {}) {
   let response;
+  let token;
   try {
-    const token = localStorage.getItem("resolve360_token");
+    token = localStorage.getItem("resolve360_token");
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       headers: {
@@ -17,6 +18,13 @@ export async function apiRequest(path, options = {}) {
   }
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
+    if (response.status === 401 && token) {
+      localStorage.removeItem("resolve360_user");
+      localStorage.removeItem("resolve360_token");
+      localStorage.removeItem("role");
+      localStorage.removeItem("isLoggedIn");
+      window.dispatchEvent(new Event("resolve360:session-expired"));
+    }
     throw new Error(payload.message || "The request could not be completed.");
   }
   return response.status === 204 ? null : response.json();

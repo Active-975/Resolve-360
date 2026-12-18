@@ -344,6 +344,12 @@ function AdminDashboard() {
               <span>→</span>
             </button>
 
+            <button className="admin-action-card" onClick={() => navigate("/admin/feedback")}>
+              <div className="action-icon">★</div>
+              <div><h3>Student feedback</h3><p>Review ratings and comments on resolved complaints.</p></div>
+              <span>→</span>
+            </button>
+
             <button className="admin-action-card" onClick={() => navigate("/leaderboard")}>
               <div className="action-icon">📊</div>
               <div><h3>Public Leaderboard</h3><p>View department performance and public transparency metrics.</p></div>

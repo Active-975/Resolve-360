@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import ResolveLogo from "../components/ResolveLogo";
 import "../styles/done.css";
 
 function Done() {
@@ -10,6 +11,8 @@ function Done() {
   return (
     <div className="done-page">
       <div className="done-card">
+
+        <ResolveLogo className="done-logo" onClick={() => navigate("/")} role="button" tabIndex={0} />
 
         <div className="done-icon">✓</div>
 

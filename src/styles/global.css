@@ -33,6 +33,15 @@ body {
   box-shadow: 0 8px 24px #0008;
 }
 
+.route-loading {
+  min-height: 65vh;
+  display: grid;
+  place-items: center;
+  color: #d8b4fe;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 /* ================================
    ANIMATED 3D BACKGROUND
    ================================ */
@@ -226,16 +235,16 @@ a:focus-visible {
   flex: 0 0 42px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-  background: #080709;
+  border-radius: 12px;
+  background: transparent;
   box-shadow: 0 0 22px rgba(168, 85, 247, 0.3);
 }
 
 .resolve-brand-crop img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 50% 39%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .resolve-brand-text {
@@ -247,6 +256,15 @@ a:focus-visible {
 .resolve-brand-text span {
   color: #ec4899 !important;
   text-shadow: 0 0 12px rgba(236, 72, 153, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .auth-submit,

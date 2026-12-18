@@ -9,7 +9,7 @@ function getAvailableRoles(user) {
   if (user?.role === "Authority") return ["Authority"];
   if (user?.role === "Admin") return ["Admin"];
   if (user?.role === "Student") return ["Student"];
-  return ["Student"];
+  return ["Student", "Admin"];
 }
 
 export default function Role() {
@@ -21,7 +21,7 @@ export default function Role() {
   const [error, setError] = useState("");
 
   async function handleContinue() {
-    if (!role) return setError("Choose Student to continue.");
+    if (!role) return setError("Choose a role to continue.");
     if (!availableRoles.includes(role)) return setError("This account cannot use the selected role.");
     if (role === "Student" && !hostel) return setError("Please select your hostel.");
     try {
@@ -39,7 +39,7 @@ export default function Role() {
         <ResolveLogo className="auth-logo" />
         <p className="auth-label">ACCOUNT TYPE</p>
         <h1>Choose your role</h1>
-        <p className="auth-subtitle">{user?.role === "Authority" ? `Authority ID: ${user.authorityId || "not assigned"}` : "Your account role determines which dashboard you can access."}</p>
+        <p className="auth-subtitle">{user?.role === "Authority" ? `Authority ID: ${user.authorityId || "not assigned"}` : "Choose Student or Admin. Your choice is saved for future logins."}</p>
         <div className="role-grid">
           {availableRoles.map((item) => (
             <button key={item} type="button" className={`role-option ${role === item ? "selected" : ""}`}
