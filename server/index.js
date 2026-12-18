@@ -8,7 +8,7 @@ import mysql from "mysql2/promise";
 import bcrypt from "bcryptjs";
 
 const app = express();
-const port = Number(process.env.API_PORT) || 4000;
+const port = Number(process.env.API_PORT || process.env.PORT) || 4000;
 const staticDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
 const isProduction = process.env.NODE_ENV === "production";
 const complaintCategories = ["Hostel", "Mess", "Infrastructure", "Electricity", "Water", "Cleanliness", "Other"];
